@@ -1,10 +1,10 @@
 /*
- * uefi_log.c - persist the M0 kernel log as a UEFI non-volatile variable.
+ * uefi_log.c - persist the kernel log as a UEFI non-volatile variable.
  *
  * After ExitBootServices the kernel still runs with identity-mapped physical
  * addresses and no IDT.  This is deliberately best-effort and guarded: it
  * refuses to call runtime services if their code/data live above 4 GiB or the
- * table signature is wrong, so a broken firmware cannot turn M0 into a reset
+ * table signature is wrong, so a broken firmware cannot turn the boot into a reset
  * loop before the screen log is visible.
  */
 #include "uefi_log.h"
@@ -129,8 +129,8 @@ void uefi_log_save(const struct minios_boot_info *bi)
     }
 
     data = klog_data(&len);
-    if (len > 8000)
-        len = 8000;
+    if (len > 16000)
+        len = 16000;
 
     status = rt->set_variable(var_name, &guid, EFI_VARIABLE_ATTRS,
                               (u64)len, (void *)data);

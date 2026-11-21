@@ -1,7 +1,7 @@
 /*
  * fw.c - read-only parser for the Intel iwlwifi TLV firmware container.
  *
- * M0 only validates the container and prints its API/TLV list.  It does not
+ * This validates the container and prints its API/TLV list read-only.  It does not
  * download sections to the device.  The header layout is:
  *
  *   u32 zero; u32 magic ("IWL\n" = 0x0a4c5749); char human[64];

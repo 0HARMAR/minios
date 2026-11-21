@@ -1,4 +1,4 @@
-# Mini-OS UEFI 启动 + M0 Wi-Fi 侦察（`wifi-bringup` 分支）
+# Mini-OS UEFI 启动 + Wi-Fi 平台侦察（`wifi-bringup` 分支）
 
 这个分支从首提交 `a505332` 拉出，给 Mini-OS 增加一条**原生 UEFI 启动链**，
 让它在现代笔记本（纯 UEFI、无 CSM）上也能从 U 盘启动。
@@ -6,7 +6,7 @@
 首提交里的 `long-mode/`、`protected-mode/` BIOS 软盘构建**原样保留**，
 UEFI 相关代码全部放在 `uefi/` 下，互不影响。
 
-当前里程碑 = 启动自检 + **M0 Wi-Fi 侦察**：
+当前里程碑 = 启动自检 + **M1 平台层** + **M2a 固件 section 解析**：
 
 - UEFI 固件加载 `BOOTX64.EFI`
 - 加载器从 ESP 读取 `KERNEL.BIN`
@@ -14,12 +14,15 @@ UEFI 相关代码全部放在 `uefi/` 下，互不影响。
 - 跳到 64 位内核
 - 内核在 GOP 帧缓冲上打印 CPU / 长模式 / 内存 / 帧缓冲信息
 - M0：把 UEFI memory map、ACPI RSDP、可选固件 blob 传给内核；
-  内核全 bus/function 扫描 PCI，打印 BAR 大小、MSI/MSI-X 能力，
-  并解析 `iwlwifi-9000-pu-b0-jf-b0-46.ucode` 的 TLV 头
+  内核扫描 bus 0 的 PCI，打印 BAR 大小、MSI/MSI-X 能力，
+  并解析 `iwlwifi-9000-pu-b0-jf-b0-46.ucode` 的 TLV 头；
+- M1：BAR0 高地址 MMIO、IDT/APIC/LAPIC timer/MSI-X、页/DMA 分配器、
+  ACPI（RSDT/MADT/MCFG）；
+- M2a：只读解析 9000 固件的 REGULAR（TLV 19）和 INIT（TLV 20）section，
+  识别 `0xFFFFCCCC`/`0xAAAABBBB` 分隔符；不写设备寄存器、不下载固件。
 
-M0 只读 PCI 配置空间（BAR sizing 除外，立即恢复），不编程 MSI/APIC、
-不分配 DMA、不下载固件、不碰 802.11。还没有中断、键盘、堆、文件系统
-和 Wi-Fi 设备驱动。
+M2a 仍然只读固件 blob；不 reset 设备、不写 FH/MSI-X、不做 802.11。
+还没有键盘、堆、文件系统、网络协议栈和 Wi-Fi 设备驱动。
 
 ---
 
@@ -284,7 +287,7 @@ Usable RAM  : 975 MiB
 ...
 Console     : GOP framebuffer + COM1
 
---- M0 Wi-Fi probe ---
+--- PCI/firmware probe ---
 
 UEFI memory map: 112 descriptors at 0x3dde5000 (desc 48 bytes, version 1)
   conv 01: 0x0000000000-0x00000a0000 640 KiB
@@ -308,6 +311,22 @@ PCI topology (CF8/CFC, all buses/functions):
 Wi-Fi target: 1 device(s) dumped.
 FW: WIFI9.UC size 1519568 API 46 build 7e3e4b69
 
+--- iwlwifi firmware sections ---
+IWL: firmware WIFI9.UC, 1519568 bytes, read-only section parse
+IWL: REGULAR (TLV 19): 13 section(s)
+IWL:   [0] dst 0x00404000 len 696
+IWL:   ...
+IWL:   [4] separator CPU1/CPU2 (dst 0xffffcccc)
+IWL:   ...
+IWL:   [9] separator non-paged/paging (dst 0xaaaabbbb)
+IWL:   ...
+IWL: REGULAR: 10 data + 3 separator(s); CPU1=4 CPU2=4 paging=2
+IWL: REGULAR total 956536 data bytes
+IWL: INIT (TLV 20): 9 section(s)
+IWL: INIT: 9 data section(s), 0 separator(s)
+IWL: INIT total 548520 data bytes
+IWL: section layout OK (no device access)
+
 [ platform probe done - SYSTEM HALTED ]
 ```
 
@@ -316,16 +335,17 @@ QEMU 没有 9560，target 会是默认 e1000e（`8086:10d3`，`00:02.0`），
 真实 9560 的 `00:14.3` 只会在目标笔记本上出现。
 
 看到 `SYSTEM HALTED` 就说明整条 UEFI → 64 位内核链路已经打通；
-看到 `=== Wi-Fi target ... ===` 和 `FW: ... API 46` 说明平台侦察完成。
+看到 `=== Wi-Fi target ... ===`、`FW: ... API 46` 和
+`IWL: section layout OK` 说明平台侦察和固件只读解析完成。
 
-### M0 日志（UEFI NVRAM）
+### 平台日志（UEFI NVRAM）
 
-内核在停机前调用 UEFI Runtime Services 的 `SetVariable`，把完整 M0
+内核在停机前调用 UEFI Runtime Services 的 `SetVariable`，把完整平台
 日志写成非易失变量：
 
 - 变量名：`MiniOSLog`
 - GUID：`{4d304f53-0001-4d30-9a4b-4d304c4f4731}`
-- 目标机实测 `SetVariable status=0x0`，日志 4138 字节。
+- 目标机 M0 实测 `SetVariable status=0x0`，日志 4138 字节；M2a QEMU 日志 6576 字节。
 
 这不是内核直接写 U 盘文件——内核还没有 USB/FAT 驱动。Windows 重启后
 用 `GetFirmwareEnvironmentVariableW`（管理员 + `SeSystemEnvironmentPrivilege`）
@@ -473,8 +493,8 @@ sudo apt install ovmf
 ## 8. 已知限制
 
 - 未签名，必须关闭 Secure Boot；
-- M0 只做只读侦察：不编程 MSI/MSI-X/APIC、不做 DMA、不下载固件、
-  不实现 802.11；PCI BAR sizing 会短暂写 all-ones 并立即恢复；
+- M0/M2a 只做只读侦察；M1 已编程 MSI-X/APIC/LAPIC timer 并建立 DMA 分配器，但
+  M2a 不 reset 设备、不下载固件、不实现 802.11；PCI BAR sizing 会短暂写 all-ones 并立即恢复；
 - 目标 9560 的 ID 是 `8086:34F0` / subsystem `8086:0234`；当前 Linux
   `drv.c` 把所有 `34F0` 归到 QuZ/AX201，不能直接照抄，必须按 subsystem
   匹配 9560/9000；

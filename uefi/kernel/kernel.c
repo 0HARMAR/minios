@@ -1,5 +1,5 @@
 /*
- * kernel.c - Mini-OS 64-bit kernel, UEFI boot milestone + M0 Wi-Fi probe.
+ * kernel.c - Mini-OS 64-bit kernel, UEFI boot + platform/Wi-Fi probe.
  *
  * The kernel verifies BootInfo, prints long mode/CPU/memory/framebuffer
  * facts, then dumps the UEFI memory map, ACPI RSDP, PCI topology and the
@@ -15,6 +15,7 @@
 #include "memmap.h"
 #include "pci.h"
 #include "fw.h"
+#include "iwl_fw.h"
 #include "uefi_log.h"
 #include "mmio_probe.h"
 #include "irq_probe.h"
@@ -30,7 +31,7 @@ typedef unsigned long long u64;
 #define FONT_GAP 2u
 #define EFER_MSR 0xC0000080ULL
 
-#define KLOG_BUF_SIZE 8192UL
+#define KLOG_BUF_SIZE 16384UL
 
 static struct minios_boot_info *g_bi;
 static char g_logbuf[KLOG_BUF_SIZE];
@@ -395,6 +396,10 @@ void kernel_main(struct minios_boot_info *bi)
     fw_dump(bi);
     pci_dump_target();
     fw_summary(bi);
+
+    klog("\n--- iwlwifi firmware sections ---\n");
+    iwl_fw_probe(bi);
+    klog("\n[ iwlwifi section probe done ]\n");
 
     klog("\n[ PCI/firmware probe done ]\n");
 

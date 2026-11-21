@@ -88,6 +88,7 @@ compile_kernel "$HERE/kernel/kernel.c" "$BUILD/kernel.o"
 compile_kernel "$HERE/kernel/mm/memmap.c" "$BUILD/memmap.o"
 compile_kernel "$HERE/kernel/bus/pci.c" "$BUILD/pci.o"
 compile_kernel "$HERE/kernel/fw/fw.c" "$BUILD/fw.o"
+compile_kernel "$HERE/kernel/fw/iwl_fw.c" "$BUILD/iwl_fw.o"
 compile_kernel "$HERE/kernel/lib/uefi_log.c" "$BUILD/uefi_log.o"
 compile_kernel "$HERE/kernel/mm/mmio.c" "$BUILD/mmio.o"
 compile_kernel "$HERE/kernel/selftest/mmio_probe.c" "$BUILD/mmio_probe.o"
@@ -105,7 +106,7 @@ echo "[6/7] linking KERNEL.ELF"
 "$LD" -T "$HERE/kernel/kernel.lds" --no-warn-rwx-segments \
     -o "$BUILD/KERNEL.ELF" \
     "$BUILD/start.o" "$BUILD/kernel.o" "$BUILD/memmap.o" \
-    "$BUILD/pci.o" "$BUILD/fw.o" "$BUILD/uefi_log.o" \
+    "$BUILD/pci.o" "$BUILD/fw.o" "$BUILD/iwl_fw.o" "$BUILD/uefi_log.o" \
     "$BUILD/mmio.o" "$BUILD/mmio_probe.o" \
     "$BUILD/isr_gen.o" "$BUILD/idt.o" "$BUILD/apic.o" "$BUILD/irq_probe.o" \
     "$BUILD/page.o" "$BUILD/dma.o" "$BUILD/mem_selftest.o" \

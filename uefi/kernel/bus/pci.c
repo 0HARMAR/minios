@@ -1,5 +1,5 @@
 /*
- * pci.c - M0 PCI reconnaissance.
+ * pci.c - PCI reconnaissance.
  *
  * This is deliberately read-mostly: it walks every bus/device/function over
  * CF8/CFC, prints the topology, and for the Wi-Fi target prints BARs and
@@ -187,7 +187,7 @@ static int pci_class_valid(u8 class, u8 subclass)
 }
 
 /*
- * M0 only needs bus 0: the target 9560 is 00:14.3.  Full ECAM/bridge
+ * Bus 0 is enough for the target 9560 at 00:14.3.  Full ECAM/bridge
  * traversal is M1 work.  Function 1..7 are read only when function 0 says
  * the device is multi-function.
  */

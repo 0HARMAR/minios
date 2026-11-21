@@ -1,5 +1,5 @@
 /*
- * memmap.c - M0 UEFI memory-map and ACPI RSDP summary.
+ * memmap.c - UEFI memory-map and ACPI RSDP summary.
  *
  * The boot loader copies the final UEFI memory map below 4 GiB and stores a
  * 36-byte RSDP copy in BootInfo.  The kernel only reads those hand-off
