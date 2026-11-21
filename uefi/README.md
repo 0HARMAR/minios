@@ -39,15 +39,17 @@ uefi/
 ├── include/
 │   └── bootinfo.h     # 加载器 ↔ 内核的 BootInfo
 ├── kernel/
+│   ├── kernel.c       # 入口、GOP 控制台、klog
 │   ├── start.S        # 内核入口
-│   ├── kernel.c       # 自检 + GOP 控制台 + M0 入口
-│   ├── memmap.c/h     # UEFI memory map + ACPI RSDP 摘要
-│   ├── pci.c/h        # 全 bus/function PCI 扫描、BAR、MSI/MSI-X
-│   ├── fw.c/h         # iwlwifi TLV 头解析（只读）
-│   ├── log.h          # 内核日志接口
-│   ├── io.h           # in/out 端口访问
+│   ├── kernel.lds     # flat binary，链接到 0x100000
 │   ├── font8x16.h     # 内置点阵字库（自动生成）
-│   └── kernel.lds     # flat binary，链接到 0x100000
+│   ├── arch/          # apic.c/h, idt.c, io.h, isr.h
+│   ├── bus/           # pci.c/h（bus 0 枚举、BAR、capability）
+│   ├── fw/            # fw.c/h（iwlwifi TLV 头解析，只读）
+│   ├── lib/           # log.h, uefi_log.c/h（UEFI 变量日志）
+│   ├── mm/            # memmap, mmio, page, dma
+│   ├── acpi/          # acpi.c/h（RSDT/XSDT、MADT、MCFG）
+│   └── selftest/      # mmio_probe, irq_probe, mem_selftest
 ├── tools/
 │   ├── mkdisk.py      # 纯 Python 生成 GPT + FAT16 镜像
 │   └── genfont.py     # 从 PSF 控制台字体生成 font8x16.h
@@ -294,7 +296,7 @@ PCI topology (CF8/CFC, all buses/functions):
   00:00.0 8086:29c0 class 0600.00 rev 00 hdr 00
   ...
 
-=== M0 target 00:14.3 ===
+=== Wi-Fi target 00:14.3 ===
   ID 8086:34F0 sub 8086:0234 rev 30 class 0280
   CMD 0006 STS 0010 IRQ 255 pin 1
   BAR0 64-bit non-pref addr 0x6013124000 size 16384
@@ -303,10 +305,10 @@ PCI topology (CF8/CFC, all buses/functions):
   CAP 10 PCIe @40 ver=2 type=9 slot=0 link_speed=0 link_width=0
   CAP 11 MSI-X@80 en=0 mask=0 n=16 table(bir=0 off=0x2000) pba(bir=0 off=0x3000)
 
-M0 target: 1 device(s) dumped.
+Wi-Fi target: 1 device(s) dumped.
 FW: WIFI9.UC size 1519568 API 46 build 7e3e4b69
 
-[ M0 DONE - SYSTEM HALTED ]
+[ platform probe done - SYSTEM HALTED ]
 ```
 
 QEMU 没有 9560，target 会是默认 e1000e（`8086:10d3`，`00:02.0`），
@@ -314,14 +316,14 @@ QEMU 没有 9560，target 会是默认 e1000e（`8086:10d3`，`00:02.0`），
 真实 9560 的 `00:14.3` 只会在目标笔记本上出现。
 
 看到 `SYSTEM HALTED` 就说明整条 UEFI → 64 位内核链路已经打通；
-看到 `=== M0 target ... ===` 和 `FW: ... API 46` 说明 M0 侦察完成。
+看到 `=== Wi-Fi target ... ===` 和 `FW: ... API 46` 说明平台侦察完成。
 
 ### M0 日志（UEFI NVRAM）
 
 内核在停机前调用 UEFI Runtime Services 的 `SetVariable`，把完整 M0
 日志写成非易失变量：
 
-- 变量名：`MiniOSM0Log`
+- 变量名：`MiniOSLog`
 - GUID：`{4d304f53-0001-4d30-9a4b-4d304c4f4731}`
 - 目标机实测 `SetVariable status=0x0`，日志 4138 字节。
 

@@ -389,14 +389,14 @@ void kernel_main(struct minios_boot_info *bi)
     klog("Console     : GOP framebuffer%s\n",
             serial_present() ? " + COM1" : " (COM1 not present)");
 
-    klog("\n--- M0 Wi-Fi probe ---\n");
+    klog("\n--- PCI/firmware probe ---\n");
     memmap_dump(bi);
     pci_dump();
     fw_dump(bi);
     pci_dump_target();
     fw_summary(bi);
 
-    klog("\n[ M0 DONE ]\n");
+    klog("\n[ PCI/firmware probe done ]\n");
 
     klog("\n--- BAR/MMIO probe ---\n");
     mmio_probe(bi);

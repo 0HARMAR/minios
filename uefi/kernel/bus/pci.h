@@ -7,12 +7,12 @@ void pci_dump(void);
 /* Detailed BAR/capability dump for the Wi-Fi target (or a QEMU NIC). */
 void pci_dump_target(void);
 
-/* Find the 9560 on bus 0 and return BAR0 (M1a). Returns 1 on success. */
+/* Find the 9560 on bus 0 and return BAR0 (BAR/MMIO probe). Returns 1 on success. */
 int pci_lookup_9560(unsigned long long *bar0_addr,
                     unsigned long long *bar0_size,
                     int *bar0_is64);
 
-/* Public config-space access for M1b (MSI-X capability, command register). */
+/* Public config-space access for the IRQ probe (MSI-X capability, command register). */
 unsigned char pci_config_read8(unsigned int bus, unsigned int dev,
                                unsigned int func, unsigned int reg);
 unsigned short pci_config_read16(unsigned int bus, unsigned int dev,

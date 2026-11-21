@@ -1,8 +1,8 @@
 /*
- * dma.c - M1c DMA wrapper over the physical page allocator.
+ * dma.c - DMA allocator DMA wrapper over the physical page allocator.
  *
  * x86 DMA is cache-coherent; the barriers are for CPU/device ordering, not
- * cache flushes.  The 9560 supports 64-bit DMA, but M1c keeps buffers below
+ * cache flushes.  The 9560 supports 64-bit DMA, but DMA allocator keeps buffers below
  * 4 GiB so the low identity map is enough.
  */
 #include "dma.h"

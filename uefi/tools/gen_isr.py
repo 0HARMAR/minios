@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate 256 ISR stubs + the stub table used by Mini-OS M1b."""
+"""Generate 256 ISR stubs + the stub table used by the Mini-OS IRQ probe."""
 
 ERROR_CODE_VECTORS = {8, 10, 11, 12, 13, 14, 17, 21, 29, 30}
 

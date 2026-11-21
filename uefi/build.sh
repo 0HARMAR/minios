@@ -42,7 +42,12 @@ CFLAGS=(
     -Wextra
 )
 
-INCLUDES=(-I"$HERE/boot" -I"$HERE/include" -I"$HERE/common" -I"$HERE/kernel")
+INCLUDES=(
+    -I"$HERE/boot" -I"$HERE/include" -I"$HERE/common" -I"$HERE/kernel"
+    -I"$HERE/kernel/arch" -I"$HERE/kernel/bus" -I"$HERE/kernel/fw"
+    -I"$HERE/kernel/lib" -I"$HERE/kernel/mm" -I"$HERE/kernel/acpi"
+    -I"$HERE/kernel/selftest"
+)
 
 mkdir -p "$BUILD"
 
@@ -57,44 +62,44 @@ compile_kernel() {
         -c "$src" -o "$obj"
 }
 
-echo "[1/6] compiling shared runtime"
+echo "[1/7] compiling shared runtime"
 compile_common "$HERE/common/format.c" "$BUILD/format.o"
 compile_common "$HERE/common/string.c" "$BUILD/string.o"
 compile_common "$HERE/common/serial.c" "$BUILD/serial.o"
 
-echo "[2/6] compiling UEFI loader"
+echo "[2/7] compiling UEFI loader"
 "$CC" -c "$HERE/boot/handoff.S" -o "$BUILD/handoff.o"
 "$CC" "${CFLAGS[@]}" "${INCLUDES[@]}" -fshort-wchar \
     -c "$HERE/boot/bootx64.c" -o "$BUILD/bootx64.o"
 
-echo "[3/6] linking BOOTX64.EFI"
+echo "[3/7] linking BOOTX64.EFI"
 "$LD" -mi386pep --subsystem 10 --image-base 0x10000000 -e efi_main \
     -T "$HERE/boot/boot.lds" -o "$BUILD/BOOTX64.EFI" \
     "$BUILD/bootx64.o" "$BUILD/handoff.o" \
     "$BUILD/format.o" "$BUILD/string.o" "$BUILD/serial.o"
 
-echo "[4/6] generating ISR stubs"
+echo "[4/7] generating ISR stubs"
 python3 "$HERE/tools/gen_isr.py" > "$BUILD/isr_gen.S"
 "$CC" -c "$BUILD/isr_gen.S" -o "$BUILD/isr_gen.o"
 
-echo "[4/6] compiling kernel"
+echo "[5/7] compiling kernel"
 "$CC" -c "$HERE/kernel/start.S" -o "$BUILD/start.o"
 compile_kernel "$HERE/kernel/kernel.c" "$BUILD/kernel.o"
-compile_kernel "$HERE/kernel/memmap.c" "$BUILD/memmap.o"
-compile_kernel "$HERE/kernel/pci.c" "$BUILD/pci.o"
-compile_kernel "$HERE/kernel/fw.c" "$BUILD/fw.o"
-compile_kernel "$HERE/kernel/uefi_log.c" "$BUILD/uefi_log.o"
-compile_kernel "$HERE/kernel/mmio.c" "$BUILD/mmio.o"
-compile_kernel "$HERE/kernel/mmio_probe.c" "$BUILD/mmio_probe.o"
-compile_kernel "$HERE/kernel/idt.c" "$BUILD/idt.o"
-compile_kernel "$HERE/kernel/apic.c" "$BUILD/apic.o"
-compile_kernel "$HERE/kernel/irq_probe.c" "$BUILD/irq_probe.o"
-compile_kernel "$HERE/kernel/page.c" "$BUILD/page.o"
-compile_kernel "$HERE/kernel/dma.c" "$BUILD/dma.o"
-compile_kernel "$HERE/kernel/mem_selftest.c" "$BUILD/mem_selftest.o"
-compile_kernel "$HERE/kernel/acpi.c" "$BUILD/acpi.o"
+compile_kernel "$HERE/kernel/mm/memmap.c" "$BUILD/memmap.o"
+compile_kernel "$HERE/kernel/bus/pci.c" "$BUILD/pci.o"
+compile_kernel "$HERE/kernel/fw/fw.c" "$BUILD/fw.o"
+compile_kernel "$HERE/kernel/lib/uefi_log.c" "$BUILD/uefi_log.o"
+compile_kernel "$HERE/kernel/mm/mmio.c" "$BUILD/mmio.o"
+compile_kernel "$HERE/kernel/selftest/mmio_probe.c" "$BUILD/mmio_probe.o"
+compile_kernel "$HERE/kernel/arch/idt.c" "$BUILD/idt.o"
+compile_kernel "$HERE/kernel/arch/apic.c" "$BUILD/apic.o"
+compile_kernel "$HERE/kernel/selftest/irq_probe.c" "$BUILD/irq_probe.o"
+compile_kernel "$HERE/kernel/mm/page.c" "$BUILD/page.o"
+compile_kernel "$HERE/kernel/mm/dma.c" "$BUILD/dma.o"
+compile_kernel "$HERE/kernel/selftest/mem_selftest.c" "$BUILD/mem_selftest.o"
+compile_kernel "$HERE/kernel/acpi/acpi.c" "$BUILD/acpi.o"
 
-echo "[5/6] linking KERNEL.ELF"
+echo "[6/7] linking KERNEL.ELF"
 # The flat-binary kernel has a single RWX load segment by design; there is no
 # ELF program header to express per-section permissions.
 "$LD" -T "$HERE/kernel/kernel.lds" --no-warn-rwx-segments \
@@ -107,7 +112,7 @@ echo "[5/6] linking KERNEL.ELF"
     "$BUILD/acpi.o" \
     "$BUILD/format.o" "$BUILD/string.o" "$BUILD/serial.o"
 
-echo "[6/6] creating KERNEL.BIN"
+echo "[7/7] creating KERNEL.BIN"
 "$OBJCOPY" -O binary "$BUILD/KERNEL.ELF" "$BUILD/KERNEL.BIN"
 KERNEL_END="$("$NM" -n "$BUILD/KERNEL.ELF" | awk '$3 == "_end" { print $1 }')"
 if [ -z "$KERNEL_END" ]; then

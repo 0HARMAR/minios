@@ -4,7 +4,7 @@
 #include "bootinfo.h"
 
 /*
- * M1c physical page allocator: a bitmap over the low 4 GiB.  Only
+ * page allocator physical page allocator: a bitmap over the low 4 GiB.  Only
  * EfiConventionalMemory pages are freed; the kernel, loader, BootInfo,
  * firmware blob and memory map are explicitly reserved again so a quirky
  * firmware map cannot hand out live memory.

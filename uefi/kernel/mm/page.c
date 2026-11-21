@@ -1,5 +1,5 @@
 /*
- * page.c - M1c low-4-GiB physical page allocator.
+ * page.c - low-4-GiB physical page allocator.
  *
  * The bitmap covers physical pages 0..4 GiB (1,048,576 pages = 128 KiB).
  * Initial state is "used"; EfiConventionalMemory ranges are freed, then the

@@ -1,5 +1,5 @@
 /*
- * apic.c - M1b Local APIC and LAPIC timer.
+ * apic.c - APIC Local APIC and LAPIC timer.
  *
  * The timer is calibrated against PIT channel 2 (polled, no IRQ).  PIC
  * interrupts are masked by isr_init(); all device interrupts use MSI-X.
@@ -71,7 +71,7 @@ int apic_init(void)
         /* Prefer xAPIC MMIO; x2APIC MMIO is not available. */
         msr &= ~(1ULL << 10);
         wrmsr(APIC_MSR, msr);
-        klog("M1b: x2APIC was enabled; switched to xAPIC MMIO\n");
+        klog("APIC: x2APIC was enabled; switched to xAPIC MMIO\n");
     }
     if ((msr & (1ULL << 11)) == 0) {
         msr |= (1ULL << 11);
@@ -162,11 +162,11 @@ int apic_timer_start(void)
     if (!calibrated || current == 0 || ticks < 1000u || ticks > 10000000u) {
         ticks = 0x10000u; /* ~10 ms at 6.25 MHz, fallback */
         hz = 0;
-        klog("M1b: LAPIC timer calibration failed; fallback count=0x%x\n",
+        klog("APIC: LAPIC timer calibration failed; fallback count=0x%x\n",
              ticks);
     } else {
         hz = (int)(ticks * 100u);
-        klog("M1b: LAPIC timer calibrated: %u ticks/10ms (%d Hz)\n",
+        klog("APIC: LAPIC timer calibrated: %u ticks/10ms (%d Hz)\n",
              ticks, hz);
     }
 

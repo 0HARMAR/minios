@@ -94,6 +94,9 @@ static int runtime_below_4gib(const struct minios_boot_info *bi)
 void uefi_log_save(const struct minios_boot_info *bi)
 {
     static char16 var_name[] = {
+        'M', 'i', 'n', 'i', 'O', 'S', 'L', 'o', 'g', 0
+    };
+    static char16 old_name[] = {
         'M', 'i', 'n', 'i', 'O', 'S', 'M', '0', 'L', 'o', 'g', 0
     };
     static efi_guid guid = {
@@ -131,6 +134,9 @@ void uefi_log_save(const struct minios_boot_info *bi)
 
     status = rt->set_variable(var_name, &guid, EFI_VARIABLE_ATTRS,
                               (u64)len, (void *)data);
+    /* Remove the historical MiniOSM0Log variable once the new name works. */
+    if (status == 0)
+        (void)rt->set_variable(old_name, &guid, EFI_VARIABLE_ATTRS, 0, (void *)0);
     klog("UEFI log: SetVariable status=0x%llx len=%u\n",
          (unsigned long long)status, (unsigned)len);
 }

@@ -2,7 +2,7 @@
 #define MINIOS_DMA_H
 
 /*
- * M1c DMA allocator.  Buffers are physically contiguous, below 4 GiB,
+ * DMA allocator DMA allocator.  Buffers are physically contiguous, below 4 GiB,
  * zeroed, and aligned to at least the requested alignment.  The CPU pointer
  * equals the physical address (low-4-GiB identity map).
  */

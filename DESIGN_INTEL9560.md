@@ -24,7 +24,7 @@
   TLV `FW_VERSION` API 46，build `0x7e3e4b69`）在开发机
   `/lib/firmware/intel/iwlwifi/` 可用；该文件不入库。
 - M0 已在 QEMU OVMF 和目标机 U 盘上完成；目标机日志写入 UEFI NVRAM
-  变量 `MiniOSM0Log`（GUID `{4d304f53-0001-4d30-9a4b-4d304c4f4731}`），
+  变量 `MiniOSLog`（GUID `{4d304f53-0001-4d30-9a4b-4d304c4f4731}`），
   已读出并保存为 `uefi/build/m0-target.log` 与 U 盘
   `EFI/MINIOS/M0LOG.TXT`。内核还没有 USB/FAT 驱动，所以这是 NVRAM
   日志，不是内核直接写 U 盘文件。

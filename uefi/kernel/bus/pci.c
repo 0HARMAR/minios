@@ -375,7 +375,7 @@ static void pci_dump_one(u8 bus, u8 dev, u8 func, u16 vendor, u16 device,
     u8 irq = pci_read8(bus, dev, func, 0x3C);
     u8 pin = pci_read8(bus, dev, func, 0x3D);
 
-    klog("\n=== M0 target %02x:%02x.%x ===\n", bus, dev, func);
+    klog("\n=== Wi-Fi target %02x:%02x.%x ===\n", bus, dev, func);
     klog("  ID %04x:%04x sub %04x:%04x rev %02x class %02x%02x\n",
          vendor, device, subsystem_vendor, subsystem_id, revision, class,
          subclass);
@@ -427,7 +427,7 @@ void pci_dump_target(void)
         found++;
     }
     if (found != 0) {
-        klog("\nM0 target: %d 9560 device(s) dumped.\n", found);
+        klog("\nWi-Fi target: %d 9560 device(s) dumped.\n", found);
         return;
     }
 
@@ -438,12 +438,12 @@ void pci_dump_target(void)
             continue;
         pci_dump_one(d->bus, d->dev, d->func, d->vendor, d->device, d->class,
                      d->subclass, d->revision);
-        klog("\nM0 target: no 9560; dumped the first network controller "
+        klog("\nWi-Fi target: no 9560; dumped the first network controller "
              "(QEMU/test NIC) on bus 0.\n");
         return;
     }
 
-    klog("\nM0 target: no Wi-Fi/network controller on bus 0.\n");
+    klog("\nWi-Fi target: no Wi-Fi/network controller on bus 0.\n");
 }
 
 int pci_lookup_9560(unsigned long long *bar0_addr,

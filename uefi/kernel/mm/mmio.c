@@ -1,13 +1,13 @@
 /*
- * mmio.c - M1a high-address uncached MMIO mapping.
+ * mmio.c - MMIO probe high-address uncached MMIO mapping.
  *
  * The loader identity-maps 0..4 GiB (plus the framebuffer).  The 9560 BAR0 is
- * at 0x6013124000, so M1a installs a 2 MiB-page PD for the containing 1 GiB
+ * at 0x6013124000, so MMIO probe installs a 2 MiB-page PD for the containing 1 GiB
  * region into the loader's PDPT.  Page tables live in low identity-mapped
  * memory, so the kernel can walk/modify them through CR3.
  *
  * This is deliberately small: only 4-level paging, only PML4[0] (below
- * 512 GiB), and only a fixed pool of four PD pages.  M1c replaces it with the
+ * 512 GiB), and only a fixed pool of four PD pages.  the page allocator will replace it with a
  * page allocator + a general mapper.
  */
 #include "mmio.h"
@@ -73,15 +73,15 @@ int mmio_map(unsigned long long phys, unsigned long long size,
     end = phys + size - 1;
     region = phys & ~(ONE_GIB - 1);
     if (end > region + ONE_GIB - 1)
-        return -1; /* crosses a 1 GiB region; M1a maps one at a time */
+        return -1; /* crosses a 1 GiB region; MMIO probe maps one at a time */
 
     cr4 = read_cr4();
     if ((cr4 & (1ULL << 12)) != 0)
-        return -2; /* 5-level paging not handled by M1a */
+        return -2; /* 5-level paging not handled by MMIO probe */
 
     pml4_index = (phys >> 39) & 0x1FFULL;
     if (pml4_index != 0)
-        return -3; /* M1a only maps below 512 GiB */
+        return -3; /* MMIO probe only maps below 512 GiB */
 
     cr3 = read_cr3() & ~(PAGE_SIZE - 1);
     pml4 = (u64 *)(unsigned long)cr3;

@@ -3,7 +3,7 @@
 
 /*
  * Map [phys, phys+size) as uncached (PCD) identity-mapped MMIO using 2 MiB
- * pages.  M1a only needs one 1 GiB region per call; the target BAR0 is
+ * pages.  MMIO probe only needs one 1 GiB region per call; the target BAR0 is
  * 0x6013124000 (384 GiB), so the low-4-GiB identity map is not enough.
  * Returns 0 on success, negative on error.
  */
