@@ -18,6 +18,7 @@
 #include "uefi_log.h"
 #include "mmio_probe.h"
 #include "irq_probe.h"
+#include "mem_selftest.h"
 
 typedef unsigned char u8;
 typedef unsigned int u32;
@@ -404,7 +405,12 @@ void kernel_main(struct minios_boot_info *bi)
     klog("\n--- IRQ/APIC/MSI-X probe ---\n");
     irq_probe(bi);
 
-    klog("\n[ IRQ/APIC/MSI-X probe done - SYSTEM HALTED ]\n");
+    klog("\n[ IRQ/APIC/MSI-X probe done ]\n");
+
+    klog("\n--- page/DMA allocator probe ---\n");
+    mem_selftest(bi);
+
+    klog("\n[ page/DMA allocator done - SYSTEM HALTED ]\n");
     uefi_log_save(bi);
     halt_forever();
 }

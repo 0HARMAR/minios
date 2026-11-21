@@ -89,6 +89,9 @@ compile_kernel "$HERE/kernel/mmio_probe.c" "$BUILD/mmio_probe.o"
 compile_kernel "$HERE/kernel/idt.c" "$BUILD/idt.o"
 compile_kernel "$HERE/kernel/apic.c" "$BUILD/apic.o"
 compile_kernel "$HERE/kernel/irq_probe.c" "$BUILD/irq_probe.o"
+compile_kernel "$HERE/kernel/page.c" "$BUILD/page.o"
+compile_kernel "$HERE/kernel/dma.c" "$BUILD/dma.o"
+compile_kernel "$HERE/kernel/mem_selftest.c" "$BUILD/mem_selftest.o"
 
 echo "[5/6] linking KERNEL.ELF"
 # The flat-binary kernel has a single RWX load segment by design; there is no
@@ -99,6 +102,7 @@ echo "[5/6] linking KERNEL.ELF"
     "$BUILD/pci.o" "$BUILD/fw.o" "$BUILD/uefi_log.o" \
     "$BUILD/mmio.o" "$BUILD/mmio_probe.o" \
     "$BUILD/isr_gen.o" "$BUILD/idt.o" "$BUILD/apic.o" "$BUILD/irq_probe.o" \
+    "$BUILD/page.o" "$BUILD/dma.o" "$BUILD/mem_selftest.o" \
     "$BUILD/format.o" "$BUILD/string.o" "$BUILD/serial.o"
 
 echo "[6/6] creating KERNEL.BIN"
