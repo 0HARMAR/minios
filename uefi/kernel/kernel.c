@@ -16,6 +16,7 @@
 #include "pci.h"
 #include "fw.h"
 #include "iwl_fw.h"
+#include "iwl_apm.h"
 #include "uefi_log.h"
 #include "mmio_probe.h"
 #include "irq_probe.h"
@@ -407,6 +408,10 @@ void kernel_main(struct minios_boot_info *bi)
     mmio_probe(bi);
 
     klog("\n[ BAR/MMIO probe done ]\n");
+
+    klog("\n--- iwlwifi M2b: ownership/reset/APM ---\n");
+    iwl_apm_probe(bi);
+    klog("\n[ iwlwifi APM probe done ]\n");
 
     klog("\n--- IRQ/APIC/MSI-X probe ---\n");
     irq_probe(bi);

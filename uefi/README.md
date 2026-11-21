@@ -6,7 +6,8 @@
 首提交里的 `long-mode/`、`protected-mode/` BIOS 软盘构建**原样保留**，
 UEFI 相关代码全部放在 `uefi/` 下，互不影响。
 
-当前里程碑 = 启动自检 + **M1 平台层** + **M2a 固件 section 解析**：
+当前里程碑 = 启动自检 + **M1 平台层** + **M2a 固件 section 解析** +
+**M2b 9560 所有权/复位/APM 初始化**：
 
 - UEFI 固件加载 `BOOTX64.EFI`
 - 加载器从 ESP 读取 `KERNEL.BIN`
@@ -19,9 +20,14 @@ UEFI 相关代码全部放在 `uefi/` 下，互不影响。
 - M1：BAR0 高地址 MMIO、IDT/APIC/LAPIC timer/MSI-X、页/DMA 分配器、
   ACPI（RSDT/MADT/MCFG）；
 - M2a：只读解析 9000 固件的 REGULAR（TLV 19）和 INIT（TLV 20）section，
-  识别 `0xFFFFCCCC`/`0xAAAABBBB` 分隔符；不写设备寄存器、不下载固件。
+  识别 `0xFFFFCCCC`/`0xAAAABBBB` 分隔符；不写设备寄存器、不下载固件；
+- M2b：打开 9560 的 BAR0、使能 memory/bus master，轮询 PCI ownership
+  （`PCI_OWN_SET`/`OS_ALIVE`），失败时 stop master + SW reset 后重试；
+  成功则执行 9000 integrated 的 APM init（`INIT_DONE` → `MAC_CLOCK_READY`），
+  并验证 MAC access；使用 PIT 有界短延时，因为此时 APIC timer 尚未初始化。
 
-M2a 仍然只读固件 blob；不 reset 设备、不写 FH/MSI-X、不做 802.11。
+M2a/M2b 都还没有下载固件：M2a 只读固件 blob，M2b 只做所有权/reset/APM；
+不写 FH、不启动 CPU、不做 802.11。
 还没有键盘、堆、文件系统、网络协议栈和 Wi-Fi 设备驱动。
 
 ---
@@ -46,8 +52,9 @@ uefi/
 │   ├── start.S        # 内核入口
 │   ├── kernel.lds     # flat binary，链接到 0x100000
 │   ├── font8x16.h     # 内置点阵字库（自动生成）
-│   ├── arch/          # apic.c/h, idt.c, io.h, isr.h
+│   ├── arch/          # apic.c/h, delay.c/h, idt.c, io.h, isr.h
 │   ├── bus/           # pci.c/h（bus 0 枚举、BAR、capability）
+│   ├── drivers/iwl/   # iwl_csr.h, iwl_trans, iwl_apm（M2b）
 │   ├── fw/            # fw.c/h（iwlwifi TLV 头解析，只读）
 │   ├── lib/           # log.h, uefi_log.c/h（UEFI 变量日志）
 │   ├── mm/            # memmap, mmio, page, dma
@@ -327,8 +334,19 @@ IWL: INIT: 9 data section(s), 0 separator(s)
 IWL: INIT total 548520 data bytes
 IWL: section layout OK (no device access)
 
+--- iwlwifi M2b: ownership/reset/APM ---
+IWL: M2b ownership/reset/APM
+IWL: 9560 not present; M2b skipped          # QEMU 无 9560
+[ iwlwifi APM probe done ]
+
 [ platform probe done - SYSTEM HALTED ]
 ```
+
+在真实 9560 上，M2b 段会先打印
+`IWL: 9560 00:14.3 BAR0=...`、`IWL: PCI command ... -> ...`、
+`IWL: ownership ready ...`、`IWL: MAC clock ready ...` 和
+`IWL: M2b OK: ownership + APM init complete (no firmware)`；
+失败则打印 `IWL: M2b FAILED: ...`，不会跳过后续平台探测。
 
 QEMU 没有 9560，target 会是默认 e1000e（`8086:10d3`，`00:02.0`），
 并打印 `no 9560; dumped the first network controller (QEMU/test NIC)`；
@@ -345,13 +363,15 @@ QEMU 没有 9560，target 会是默认 e1000e（`8086:10d3`，`00:02.0`），
 
 - 变量名：`MiniOSLog`
 - GUID：`{4d304f53-0001-4d30-9a4b-4d304c4f4731}`
-- 目标机 M0 实测 `SetVariable status=0x0`，日志 4138 字节；M2a QEMU 日志 6576 字节。
+- 目标机 M0 实测 `SetVariable status=0x0`，日志 4138 字节；M2a QEMU 日志 6576 字节，
+  M2b QEMU 日志 6710 字节；目标机 M2a 真机日志 7510 字节。
 
 这不是内核直接写 U 盘文件——内核还没有 USB/FAT 驱动。Windows 重启后
 用 `GetFirmwareEnvironmentVariableW`（管理员 + `SeSystemEnvironmentPrivilege`）
 读取，已经保存为 `C:\Users\hemin\Desktop\M0LOG.txt`，并复制到
 U 盘 `EFI/MINIOS/M0LOG.TXT`。项目内副本：
-[uefi/build/m0-target.log](build/m0-target.log)。
+[uefi/build/m0-target.log](build/m0-target.log)；M2a 真机日志副本：
+[uefi/build/m2a-target.log](build/m2a-target.log)。
 
 ---
 
@@ -493,8 +513,9 @@ sudo apt install ovmf
 ## 8. 已知限制
 
 - 未签名，必须关闭 Secure Boot；
-- M0/M2a 只做只读侦察；M1 已编程 MSI-X/APIC/LAPIC timer 并建立 DMA 分配器，但
-  M2a 不 reset 设备、不下载固件、不实现 802.11；PCI BAR sizing 会短暂写 all-ones 并立即恢复；
+- M0/M2a 只做只读侦察；M1 已编程 MSI-X/APIC/LAPIC timer 并建立 DMA 分配器；
+  M2b 只写所有权/reset/APM 相关 CSR，不下载固件、不启动 CPU、不实现 802.11；
+  PCI BAR sizing 会短暂写 all-ones 并立即恢复；
 - 目标 9560 的 ID 是 `8086:34F0` / subsystem `8086:0234`；当前 Linux
   `drv.c` 把所有 `34F0` 归到 QuZ/AX201，不能直接照抄，必须按 subsystem
   匹配 9560/9000；

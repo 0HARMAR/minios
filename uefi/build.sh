@@ -47,6 +47,7 @@ INCLUDES=(
     -I"$HERE/kernel/arch" -I"$HERE/kernel/bus" -I"$HERE/kernel/fw"
     -I"$HERE/kernel/lib" -I"$HERE/kernel/mm" -I"$HERE/kernel/acpi"
     -I"$HERE/kernel/selftest"
+    -I"$HERE/kernel/drivers/iwl"
 )
 
 mkdir -p "$BUILD"
@@ -94,6 +95,9 @@ compile_kernel "$HERE/kernel/mm/mmio.c" "$BUILD/mmio.o"
 compile_kernel "$HERE/kernel/selftest/mmio_probe.c" "$BUILD/mmio_probe.o"
 compile_kernel "$HERE/kernel/arch/idt.c" "$BUILD/idt.o"
 compile_kernel "$HERE/kernel/arch/apic.c" "$BUILD/apic.o"
+compile_kernel "$HERE/kernel/arch/delay.c" "$BUILD/delay.o"
+compile_kernel "$HERE/kernel/drivers/iwl/iwl_trans.c" "$BUILD/iwl_trans.o"
+compile_kernel "$HERE/kernel/drivers/iwl/iwl_apm.c" "$BUILD/iwl_apm.o"
 compile_kernel "$HERE/kernel/selftest/irq_probe.c" "$BUILD/irq_probe.o"
 compile_kernel "$HERE/kernel/mm/page.c" "$BUILD/page.o"
 compile_kernel "$HERE/kernel/mm/dma.c" "$BUILD/dma.o"
@@ -108,7 +112,9 @@ echo "[6/7] linking KERNEL.ELF"
     "$BUILD/start.o" "$BUILD/kernel.o" "$BUILD/memmap.o" \
     "$BUILD/pci.o" "$BUILD/fw.o" "$BUILD/iwl_fw.o" "$BUILD/uefi_log.o" \
     "$BUILD/mmio.o" "$BUILD/mmio_probe.o" \
-    "$BUILD/isr_gen.o" "$BUILD/idt.o" "$BUILD/apic.o" "$BUILD/irq_probe.o" \
+    "$BUILD/isr_gen.o" "$BUILD/idt.o" "$BUILD/apic.o" "$BUILD/delay.o" \
+    "$BUILD/iwl_trans.o" "$BUILD/iwl_apm.o" \
+    "$BUILD/irq_probe.o" \
     "$BUILD/page.o" "$BUILD/dma.o" "$BUILD/mem_selftest.o" \
     "$BUILD/acpi.o" \
     "$BUILD/format.o" "$BUILD/string.o" "$BUILD/serial.o"

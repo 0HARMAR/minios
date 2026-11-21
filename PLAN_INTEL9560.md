@@ -1,7 +1,8 @@
 # Intel 9560 后续实施计划（M2–M5）
 
-> 状态：M0 与 M1a–M1d 已完成；目录已按 `arch/bus/fw/lib/mm/acpi/selftest` 整理；
-> M2a 已完成 QEMU 验证（`fw/iwl_fw.c` 解析 REGULAR/INIT，无设备访问）。
+> 状态：M0 与 M1a–M1d 已完成；目录已按 `arch/bus/fw/lib/mm/acpi/selftest/drivers` 整理；
+> M2a 已完成 QEMU + 目标机验证（`fw/iwl_fw.c` 解析 REGULAR/INIT，无设备访问）；
+> M2b 代码已实现并通过 QEMU 无设备跳过路径，目标机日志待读取。
 >
 > 设计依据：[DESIGN_INTEL9560.md](DESIGN_INTEL9560.md)。实现分支：`wifi-bringup`。
 
@@ -16,8 +17,11 @@
 | BAR0 | 64-bit non-prefetchable，16 KiB，`0x6013124000`（4 GiB 以上） |
 | MSI-X | 16 vectors，table BIR0 offset `0x2000`，PBA BIR0 offset `0x3000` |
 | CSR 实测 | `CSR_HW_REV=0x00000332`，`CSR_GP_CNTRL=0x08040000` |
-| ACPI | RSDP rev 0（ACPI 1.0），RSDT，无 XSDT |
+| ACPI | RSDP rev 0（ACPI 1.0），RSDT 27 项，无 XSDT；M2a 真机日志中未见 MADT/MCFG |
 | 固件 | `iwlwifi-9000-pu-b0-jf-b0-46.ucode`，API 46，1,519,568 字节 |
+
+> 目标 RSDT 缺 MADT/MCFG 时，M1b 仍用 MSR 直接访问 APIC，PCI 配置走 CF8/CFC；
+> M2c/M3 不能依赖 ECAM/MCFG。MADT/MCFG 缺失原因留待 M4 前复核。
 
 ### 1.2 已完成的代码
 
@@ -26,6 +30,9 @@
 - M1b：IDT/异常、Local APIC、LAPIC timer、9560 MSI-X 编程（`irq_probe`）。
 - M1c：4 GiB 以下物理页位图分配器、DMA 分配器（`mm/page`、`mm/dma`、`mem_selftest`）。
 - M1d：RSDP→RSDT/XSDT、MADT、MCFG（`acpi/acpi.c`）。
+- M2a：`fw/iwl_fw.c` 只读解析，QEMU 与目标机均验证（目标机 `MiniOSLog` 7510 字节）。
+- M2b：`drivers/iwl/iwl_csr.h`、`iwl_trans.c/h`、`iwl_apm.c/h`；
+  `arch/delay.c/h`；QEMU 无 9560 时跳过，目标机日志待读。
 - 目录整理：commit `3d8ebca`。
 
 ### 1.3 目标机验证方式
@@ -92,7 +99,7 @@ uefi/kernel/
 M2 的完成标准是：**9560 固件真正启动、发出 ALIVE、主机能发一条命令并收到回复**。
 M2 不实现扫描/关联/802.11。
 
-### M2a：固件 section 解析（当前）
+### M2a：固件 section 解析（已完成）
 
 工作：
 
@@ -112,19 +119,31 @@ M2 不实现扫描/关联/802.11。
 
 ### M2b：设备所有权、reset、APM 初始化
 
+状态：代码已实现；QEMU（无 9560）跳过路径通过；目标机日志待读取。
+
 工作：
 
-- 读取/轮询 `CSR_GP_CNTRL`：MAC access request、MAC clock ready、INIT_DONE；
-- 需要时停止 APM、软复位（`CSR_RESET`），等待 reset done；
-- 执行 9000 integrated 设备的 APM init（参考上游
-  `iwl_pcie_prepare_card_hw`、`iwl_pcie_apm_init`/`apm_stop`）；
-- 保存/恢复必要的 CSR 状态；设置 DMA mask 语义；
-- 全程使用 M1b 的 timer 超时，禁止关中断忙等。
+- `iwl_dev_open()`：只匹配 `8086:34f0/0234`，使能 PCI memory + bus master，
+  映射 BAR0（64-bit，4 GiB 以上），读 `CSR_HW_REV`；
+- `iwl_prepare_card_hw()`：写 `CSR_HW_IF_CONFIG_REG_PCI_OWN_SET` 轮询，
+  成功后写 `CSR_MBOX_SET_REG_OS_ALIVE`；失败则 disable link PM、置 WAKE_ME，
+  最多 10 轮重试；
+- 失败回滚：stop master（`CSR_RESET_STOP_MASTER`/`MASTER_DISABLED`）、
+  SW reset（`CSR_RESET_SW_RESET`，轮询自清），再 prepare；
+- `iwl_apm_init()`：L1A no L0S、HPET mem、HAP_WAKE、GIO L0S disable，
+  然后置 `GP_CNTRL_INIT_DONE` 并轮询 `MAC_CLOCK_READY`；
+- 初始化完成后才 grab/release NIC access（`MAC_ACCESS_REQ`），
+  并校验 `CSR_HW_REV`/`MAC_CLOCK_READY`/`INIT_DONE`；
+- 本阶段 APIC timer 尚未初始化，使用 `arch/delay.c` 的 PIT channel 2
+  有界轮询；不使用无界忙等；
+- DMA mask 语义留到 M2c 的 DMA 分配器统一处理（当前只保证 BAR/CSR 路径）。
 
 验收：
 
-- 日志显示 MAC access/clock ready/reset done；
-- `CSR_HW_REV` 仍为合理值；
+- QEMU：`IWL: 9560 not present; M2b skipped`，平台其余探测不受影响；
+- 目标机预期：`IWL: 9560 00:14.3 ...`、`IWL: ownership ready ...`、
+  `IWL: MAC clock ready ...`、`IWL: M2b OK: ownership + APM init complete (no firmware)`；
+- `CSR_HW_REV` 仍为 `0x00000332`；
 - 不挂死、不触发 #PF/机器重启；
 - 失败路径能回滚并继续启动其他部分。
 
@@ -132,7 +151,8 @@ M2 不实现扫描/关联/802.11。
 
 - 9560 的 integrated 电源/晶振时序与普通 PCIe 不同；
 - reset 可能影响 PCIe 链路；必须先做超时和错误码；
-- 不能照搬 e1000/普通 PCIe 初始化。
+- 不能照搬 e1000/普通 PCIe 初始化；
+- 目标机 RSDT 没有 MADT/MCFG，M2c 之后仍用 CF8/CFC，不依赖 ECAM。
 
 ### M2c：FH 固件下载
 
@@ -336,8 +356,9 @@ M3 从“固件活着”到“能连接 AP”。
 
 ## 10. 下一步
 
-1. M2a 已完成：`fw/iwl_fw.c` + `iwl_fw_probe`，QEMU 验证 section 布局；接着更新目标机 U 盘并读日志；
-2. 进入 M2b：设备所有权/reset/APM 初始化；
+1. M2a 已完成：QEMU + 目标机日志均验证 section 布局（目标机 7510 字节）；
+2. M2b 代码已完成并通过 QEMU 无设备路径；目标机已写入 U 盘并在重启测试中，
+   待 Windows 恢复后读 `MiniOSLog` 验证 ownership/APM；
 3. 再进入 M2c：FH 固件下载；
 4. M2d：RX/ICT + ALIVE；
 5. M2e：命令/通知最小闭环。
