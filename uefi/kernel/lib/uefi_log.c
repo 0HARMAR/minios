@@ -35,6 +35,9 @@ typedef struct {
 typedef efi_status (__attribute__((ms_abi)) *efi_set_variable_t)(
     char16 *name, efi_guid *guid, u32 attributes, u64 data_size, void *data);
 
+typedef void (__attribute__((ms_abi)) *efi_reset_system_t)(
+    u32 reset_type, efi_status status, u64 data_size, void *data);
+
 typedef struct {
     efi_table_header hdr;
     void *get_time;
@@ -46,7 +49,11 @@ typedef struct {
     void *get_variable;
     void *get_next_variable_name;
     efi_set_variable_t set_variable;
+    void *get_next_high_monotonic_count;
+    efi_reset_system_t reset_system;
 } efi_runtime_services;
+
+#define EFI_RESET_WARM 1u
 
 #define EFI_RUNTIME_SERVICES_SIGNATURE 0x56524553544E5552ULL
 #define EFI_VARIABLE_ATTRS 0x7u /* NV | BOOTSERVICE_ACCESS | RUNTIME_ACCESS */
@@ -139,4 +146,22 @@ void uefi_log_save(const struct minios_boot_info *bi)
         (void)rt->set_variable(old_name, &guid, EFI_VARIABLE_ATTRS, 0, (void *)0);
     klog("UEFI log: SetVariable status=0x%llx len=%u\n",
          (unsigned long long)status, (unsigned)len);
+}
+
+void uefi_reset_now(const struct minios_boot_info *bi)
+{
+    efi_runtime_services *rt;
+
+    if (bi->runtime_services == 0 || bi->runtime_services >= LOW_4GIB)
+        return;
+    if (!runtime_below_4gib(bi))
+        return;
+
+    rt = (efi_runtime_services *)(unsigned long)bi->runtime_services;
+    if (rt->hdr.signature != EFI_RUNTIME_SERVICES_SIGNATURE ||
+        rt->reset_system == (efi_reset_system_t)0)
+        return;
+
+    klog("UEFI: warm reset after saving the bring-up log\n");
+    rt->reset_system(EFI_RESET_WARM, 0, 0, (void *)0);
 }

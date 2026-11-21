@@ -10,4 +10,11 @@
  */
 void uefi_log_save(const struct minios_boot_info *bi);
 
+/*
+ * Best-effort warm reset through UEFI Runtime Services.  Used only by the
+ * target bring-up kernel after the log has been persisted, so a halt does not
+ * require a manual power cycle.  It does not return on success.
+ */
+void uefi_reset_now(const struct minios_boot_info *bi);
+
 #endif /* MINIOS_UEFI_LOG_H */

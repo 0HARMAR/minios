@@ -16,7 +16,7 @@ struct iwl_dev {
     iwl_u32 pci_cmd_new;
 };
 
-/* Find 9560 on bus 0, enable memory/bus-master, map BAR0.  0 on success. */
+/* Find 9560 on bus 0, enable memory decoding, map BAR0.  0 on success. */
 int iwl_dev_open(struct iwl_dev *d);
 
 iwl_u32 iwl_read32(const struct iwl_dev *d, iwl_u32 offset);

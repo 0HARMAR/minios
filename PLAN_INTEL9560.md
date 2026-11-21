@@ -2,7 +2,9 @@
 
 > 状态：M0 与 M1a–M1d 已完成；目录已按 `arch/bus/fw/lib/mm/acpi/selftest/drivers` 整理；
 > M2a 已完成 QEMU + 目标机验证（`fw/iwl_fw.c` 解析 REGULAR/INIT，无设备访问）；
-> M2b 代码已实现并通过 QEMU 无设备跳过路径，目标机日志待读取。
+> M2b 已通过 QEMU 无设备路径和目标机真机验证（`MiniOSLog` 8513 字节）；
+> M2c 代码已实现并通过 QEMU 无设备路径，目标机首次运行发现 extended-address
+> 超时，修复 `LMPM_CHICK` 后正在目标机复测。
 >
 > 设计依据：[DESIGN_INTEL9560.md](DESIGN_INTEL9560.md)。实现分支：`wifi-bringup`。
 
@@ -32,7 +34,10 @@
 - M1d：RSDP→RSDT/XSDT、MADT、MCFG（`acpi/acpi.c`）。
 - M2a：`fw/iwl_fw.c` 只读解析，QEMU 与目标机均验证（目标机 `MiniOSLog` 7510 字节）。
 - M2b：`drivers/iwl/iwl_csr.h`、`iwl_trans.c/h`、`iwl_apm.c/h`；
-  `arch/delay.c/h`；QEMU 无 9560 时跳过，目标机日志待读。
+  `arch/delay.c/h`；QEMU 与目标机均验证（ownership、APM、NIC access）。
+- M2c：`drivers/iwl/iwl_fw_load.c/h`；INIT 经 FH service channel 9 下载；
+  目标机首次运行在 section 0 超时，已补 `LMPM_CHICK` 扩展地址位和
+  `CSR_INT_MASK`，等待复测结果。
 - 目录整理：commit `3d8ebca`。
 
 ### 1.3 目标机验证方式
@@ -119,12 +124,12 @@ M2 不实现扫描/关联/802.11。
 
 ### M2b：设备所有权、reset、APM 初始化
 
-状态：代码已实现；QEMU（无 9560）跳过路径通过；目标机日志待读取。
+状态：已完成；QEMU（无 9560）跳过路径和目标机真机均通过。
 
 工作：
 
-- `iwl_dev_open()`：只匹配 `8086:34f0/0234`，使能 PCI memory + bus master，
-  映射 BAR0（64-bit，4 GiB 以上），读 `CSR_HW_REV`；
+- `iwl_dev_open()`：只匹配 `8086:34f0/0234`，只使能 PCI memory，
+  映射 BAR0（64-bit，4 GiB 以上），读 `CSR_HW_REV`；bus master 留到 M2c；
 - `iwl_prepare_card_hw()`：写 `CSR_HW_IF_CONFIG_REG_PCI_OWN_SET` 轮询，
   成功后写 `CSR_MBOX_SET_REG_OS_ALIVE`；失败则 disable link PM、置 WAKE_ME，
   最多 10 轮重试；
@@ -141,7 +146,7 @@ M2 不实现扫描/关联/802.11。
 验收：
 
 - QEMU：`IWL: 9560 not present; M2b skipped`，平台其余探测不受影响；
-- 目标机预期：`IWL: 9560 00:14.3 ...`、`IWL: ownership ready ...`、
+- 目标机实测：`IWL: 9560 00:14.3 ...`、`IWL: ownership ready ...`、
   `IWL: MAC clock ready ...`、`IWL: M2b OK: ownership + APM init complete (no firmware)`；
 - `CSR_HW_REV` 仍为 `0x00000332`；
 - 不挂死、不触发 #PF/机器重启；
@@ -156,6 +161,10 @@ M2 不实现扫描/关联/802.11。
 
 ### M2c：FH 固件下载
 
+状态：代码已实现；QEMU 无设备路径通过；目标机首次运行在 section 0 的
+FH DMA 超时，根因是 `0x00404000` 落在 extended-address 窗口而缺少
+`LMPM_CHICK` bit0；已修复并复测中。
+
 工作：
 
 - 用 M1c DMA 分配连续 chunk（大小取上游 `FH_MEM_TB_MAX_LENGTH`，
@@ -169,15 +178,22 @@ M2 不实现扫描/关联/802.11。
 - 处理 extended address 区间（`LMPM_CHICK`）；
 - 每个 CPU section 完成后更新 `FH_UCODE_LOAD_STATUS`；
 - 9000 走 `iwl_pcie_load_given_ucode_8000`（`device_family >= 8000`，`mac_cfg->gen2` 仍为 false；不是非-gen2 `iwl_pcie_load_given_ucode`）；
-- 先加载 INIT，再加载 REGULAR；按 separator 分段加载，paging 段按 9560 实际路径处理；
+- M2c 只加载 INIT；REGULAR 必须等 INIT 运行并收到 ALIVE 后，在 M2d/M2e 再加载；
+- INIT 的 9 个 section 无 separator，全部作为 CPU1 加载；随后 CPU2 空转并写
+  `FH_UCODE_LOAD_STATUS=0xFFFFFFFF`；
+- `dst` 在 `0x00040000..0x00057FFF` 时，加载前置 PRPH `LMPM_CHICK` bit0，
+  完成后清除；
+- 使能 `CSR_INT_MASK` 的 `FH_TX` 位，轮询 `CSR_INT` 的 FH_TX 完成位；
+  当前没有 FH 中断 handler，所以不依赖中断上下文；
 - 不在中断上下文做长等待。
 
 验收：
 
-- 所有 section 无超时完成；
+- 所有 INIT section 无超时完成；
 - load status 位正确；
 - 固件开始运行（随后进入 M2d 等 ALIVE）；
-- 失败时打印具体 section/chunk/CSR。
+- 失败时打印具体 section/chunk/CSR；
+- 目标机首次运行已确认失败日志能定位到 section/chunk。
 
 风险：
 
@@ -357,8 +373,7 @@ M3 从“固件活着”到“能连接 AP”。
 ## 10. 下一步
 
 1. M2a 已完成：QEMU + 目标机日志均验证 section 布局（目标机 7510 字节）；
-2. M2b 代码已完成并通过 QEMU 无设备路径；目标机已写入 U 盘并在重启测试中，
-   待 Windows 恢复后读 `MiniOSLog` 验证 ownership/APM；
-3. 再进入 M2c：FH 固件下载；
+2. M2b 已完成：QEMU + 目标机真机验证（目标机 `MiniOSLog` 8513 字节）；
+3. M2c 代码已完成并在目标机复测 `LMPM_CHICK` 修复；通过后更新日志/文档并提交；
 4. M2d：RX/ICT + ALIVE；
 5. M2e：命令/通知最小闭环。

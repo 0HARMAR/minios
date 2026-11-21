@@ -14,6 +14,7 @@
 #include "iwl_csr.h"
 #include "delay.h"
 #include "log.h"
+#include "uefi_log.h"
 
 #define HW_READY_TIMEOUT_US 50
 #define NIC_ACCESS_TIMEOUT_US 15000
@@ -22,8 +23,13 @@
 #define MASTER_DISABLE_TIMEOUT_US 100
 #define RESET_SETTLE_MS 6
 
-static int iwl_grab_nic_access(struct iwl_dev *d);
-static void iwl_release_nic_access(struct iwl_dev *d);
+/* Persist a small progress marker before each risky step.  If the target
+ * resets during M2b, the last marker in MiniOSLog tells us where it stopped. */
+static void m2b_stage(const struct minios_boot_info *bi, const char *name)
+{
+    klog("IWL: M2b stage: %s\n", name);
+    uefi_log_save(bi);
+}
 
 static int iwl_set_hw_ready(struct iwl_dev *d, iwl_u32 *last)
 {
@@ -114,7 +120,7 @@ int iwl_sw_reset(struct iwl_dev *d)
     return 0;
 }
 
-static int iwl_grab_nic_access(struct iwl_dev *d)
+int iwl_grab_nic_access(struct iwl_dev *d)
 {
     iwl_u32 value = 0;
     int rc;
@@ -135,7 +141,7 @@ static int iwl_grab_nic_access(struct iwl_dev *d)
     return 0;
 }
 
-static void iwl_release_nic_access(struct iwl_dev *d)
+void iwl_release_nic_access(struct iwl_dev *d)
 {
     iwl_clear_bits(d, IWL_CSR_GP_CNTRL, IWL_GP_CNTRL_MAC_ACCESS_REQ);
     (void)iwl_read32(d, IWL_CSR_GP_CNTRL);
@@ -199,20 +205,24 @@ void iwl_apm_probe(const struct minios_boot_info *bi)
     (void)bi;
 
     klog("IWL: M2b ownership/reset/APM\n");
+    m2b_stage(bi, "enter");
 
     rc = iwl_dev_open(&d);
     if (rc == -2) {
         klog("IWL: 9560 not present; M2b skipped\n");
+        m2b_stage(bi, "skip-no-device");
         return;
     }
     if (rc != 0) {
         klog("IWL: device open failed rc=%d\n", rc);
+        m2b_stage(bi, "open-failed");
         return;
     }
+    m2b_stage(bi, "open");
 
     klog("IWL: 9560 %02x:%02x.%x BAR0=0x%llx size=%llu\n",
          d.bus, d.dev, d.func, d.bar0, d.bar0_size);
-    klog("IWL: PCI command 0x%04x -> 0x%04x (memory+master)\n",
+    klog("IWL: PCI command 0x%04x -> 0x%04x (memory only)\n",
          d.pci_cmd_old, d.pci_cmd_new);
     klog("IWL: HW_REV=0x%08x\n", d.hw_rev);
 
@@ -221,6 +231,7 @@ void iwl_apm_probe(const struct minios_boot_info *bi)
     reset = iwl_read32(&d, IWL_CSR_RESET);
     klog("IWL: initial HW_IF=0x%08x GP_CNTRL=0x%08x CSR_RESET=0x%08x\n",
          hw_if, gp, reset);
+    m2b_stage(bi, "initial-read");
 
     rc = iwl_prepare_card_hw(&d);
     if (rc != 0) {
@@ -228,17 +239,24 @@ void iwl_apm_probe(const struct minios_boot_info *bi)
         (void)iwl_apm_stop_master(&d);
         (void)iwl_sw_reset(&d);
         rc = iwl_prepare_card_hw(&d);
+        m2b_stage(bi, "prepare-retry");
+    } else {
+        m2b_stage(bi, "prepare");
     }
     if (rc != 0) {
-        klog("IWL: M2b FAILED: ownership not acquired; device untouched\n");
+        klog("IWL: M2b FAILED: ownership not acquired\n");
+        m2b_stage(bi, "ownership-failed");
         return;
     }
 
+    m2b_stage(bi, "apm-start");
     rc = iwl_apm_init(&d);
     if (rc != 0) {
         klog("IWL: M2b FAILED: APM init rc=%d\n", rc);
+        m2b_stage(bi, "apm-failed");
         return;
     }
+    m2b_stage(bi, "apm-done");
 
     rev = iwl_read32(&d, IWL_CSR_HW_REV);
     gp = iwl_read32(&d, IWL_CSR_GP_CNTRL);

@@ -14,7 +14,6 @@
 
 #define PCI_COMMAND_REG 0x04u
 #define PCI_COMMAND_MEMORY 0x0002u
-#define PCI_COMMAND_MASTER 0x0004u
 
 iwl_u32 iwl_read32(const struct iwl_dev *d, iwl_u32 offset)
 {
@@ -101,7 +100,8 @@ int iwl_dev_open(struct iwl_dev *d)
 
     command = pci_config_read16(bus, dev, func, PCI_COMMAND_REG);
     d->pci_cmd_old = command;
-    command |= PCI_COMMAND_MEMORY | PCI_COMMAND_MASTER;
+    /* Bus mastering is deferred to M2c: no DMA is started in M2b. */
+    command |= PCI_COMMAND_MEMORY;
     pci_config_write16(bus, dev, func, PCI_COMMAND_REG,
                        (unsigned short)command);
     d->pci_cmd_new = pci_config_read16(bus, dev, func, PCI_COMMAND_REG);

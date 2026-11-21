@@ -713,6 +713,13 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st)
     logf("BootInfo : 0x%llx, magic 0x%llx\n",
          (unsigned long long)(UINTN)&gBootInfo, gBootInfo.magic);
 
+    /* Bring-up safety net: if the kernel hangs in the FH/DMA path, the
+     * firmware watchdog returns the machine to the normal boot entries. */
+    if (gBS->SetWatchdogTimer != 0) {
+        EFI_STATUS wd = gBS->SetWatchdogTimer(30, 0, 0, NULL);
+        logf("Watchdog : %s\n", wd == EFI_SUCCESS ? "armed (30s)" : "unsupported");
+    }
+
     logf("\nExiting boot services...\n");
     exit_boot_services(image);
 
