@@ -445,3 +445,126 @@ void pci_dump_target(void)
 
     klog("\nM0 target: no Wi-Fi/network controller on bus 0.\n");
 }
+
+int pci_lookup_9560(unsigned long long *bar0_addr,
+                    unsigned long long *bar0_size,
+                    int *bar0_is64)
+{
+    struct pci_dev_info list[PCI_MAX_DEVS];
+    int n;
+    int i;
+
+    if (bar0_addr == (unsigned long long *)0 ||
+        bar0_size == (unsigned long long *)0 ||
+        bar0_is64 == (int *)0)
+        return 0;
+
+    n = pci_scan_bus0(list, PCI_MAX_DEVS);
+    for (i = 0; i < n; i++) {
+        const struct pci_dev_info *d = &list[i];
+        struct bar_info bi;
+
+        if (!pci_is_9560(d->vendor, d->device))
+            continue;
+
+        bi = pci_bar_info(d->bus, d->dev, d->func, 0);
+        if (!bi.present || bi.is_io)
+            return 0;
+
+        *bar0_addr = bi.addr;
+        *bar0_size = bi.size;
+        *bar0_is64 = bi.is_64;
+        return 1;
+    }
+    return 0;
+}
+
+unsigned char pci_config_read8(unsigned int bus, unsigned int dev,
+                               unsigned int func, unsigned int reg)
+{
+    return pci_read8((u8)bus, (u8)dev, (u8)func, (u8)reg);
+}
+
+unsigned short pci_config_read16(unsigned int bus, unsigned int dev,
+                                 unsigned int func, unsigned int reg)
+{
+    return pci_read16((u8)bus, (u8)dev, (u8)func, (u8)reg);
+}
+
+unsigned int pci_config_read32(unsigned int bus, unsigned int dev,
+                               unsigned int func, unsigned int reg)
+{
+    return pci_read32((u8)bus, (u8)dev, (u8)func, (u8)reg);
+}
+
+void pci_config_write16(unsigned int bus, unsigned int dev,
+                        unsigned int func, unsigned int reg,
+                        unsigned short value)
+{
+    u32 old = pci_read32((u8)bus, (u8)dev, (u8)func, (u8)(reg & ~3u));
+    u32 shift = (reg & 2u) * 8u;
+    u32 mask = 0xFFFFu << shift;
+    u32 newv = (old & ~mask) | ((u32)value << shift);
+
+    pci_write32((u8)bus, (u8)dev, (u8)func, (u8)(reg & ~3u), newv);
+}
+
+void pci_config_write32(unsigned int bus, unsigned int dev,
+                        unsigned int func, unsigned int reg,
+                        unsigned int value)
+{
+    pci_write32((u8)bus, (u8)dev, (u8)func, (u8)reg, value);
+}
+
+int pci_find_cap(unsigned int bus, unsigned int dev, unsigned int func,
+                 unsigned int cap_id)
+{
+    unsigned short status;
+    unsigned int cap;
+    int guard = 0;
+
+    if (cap_id == 0 || cap_id > 0xFFu)
+        return 0;
+
+    status = pci_read16((u8)bus, (u8)dev, (u8)func, 0x06);
+    if ((status & 0x10u) == 0)
+        return 0;
+
+    cap = pci_read8((u8)bus, (u8)dev, (u8)func, 0x34) & 0xFCu;
+    while (cap >= 0x40u && cap < 0x100u && guard < 48) {
+        unsigned int id = pci_read8((u8)bus, (u8)dev, (u8)func, (u8)cap);
+        unsigned int next;
+
+        if (id == cap_id)
+            return (int)cap;
+        next = pci_read8((u8)bus, (u8)dev, (u8)func, (u8)(cap + 1)) & 0xFCu;
+        if (next == 0 || next == cap)
+            break;
+        cap = next;
+        guard++;
+    }
+    return 0;
+}
+
+int pci_find_9560_bdf(unsigned int *bus, unsigned int *dev,
+                      unsigned int *func)
+{
+    struct pci_dev_info list[PCI_MAX_DEVS];
+    int n;
+    int i;
+
+    if (bus == (unsigned int *)0 || dev == (unsigned int *)0 ||
+        func == (unsigned int *)0)
+        return 0;
+
+    n = pci_scan_bus0(list, PCI_MAX_DEVS);
+    for (i = 0; i < n; i++) {
+        if (!pci_is_9560(list[i].vendor, list[i].device))
+            continue;
+        *bus = list[i].bus;
+        *dev = list[i].dev;
+        *func = list[i].func;
+        return 1;
+    }
+    return 0;
+}

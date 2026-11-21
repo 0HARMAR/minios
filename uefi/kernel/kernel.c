@@ -16,6 +16,8 @@
 #include "pci.h"
 #include "fw.h"
 #include "uefi_log.h"
+#include "mmio_probe.h"
+#include "irq_probe.h"
 
 typedef unsigned char u8;
 typedef unsigned int u32;
@@ -392,7 +394,17 @@ void kernel_main(struct minios_boot_info *bi)
     pci_dump_target();
     fw_summary(bi);
 
-    klog("\n[ M0 DONE - SYSTEM HALTED ]\n");
+    klog("\n[ M0 DONE ]\n");
+
+    klog("\n--- BAR/MMIO probe ---\n");
+    mmio_probe(bi);
+
+    klog("\n[ BAR/MMIO probe done ]\n");
+
+    klog("\n--- IRQ/APIC/MSI-X probe ---\n");
+    irq_probe(bi);
+
+    klog("\n[ IRQ/APIC/MSI-X probe done - SYSTEM HALTED ]\n");
     uefi_log_save(bi);
     halt_forever();
 }

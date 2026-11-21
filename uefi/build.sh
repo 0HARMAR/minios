@@ -73,6 +73,10 @@ echo "[3/6] linking BOOTX64.EFI"
     "$BUILD/bootx64.o" "$BUILD/handoff.o" \
     "$BUILD/format.o" "$BUILD/string.o" "$BUILD/serial.o"
 
+echo "[4/6] generating ISR stubs"
+python3 "$HERE/tools/gen_isr.py" > "$BUILD/isr_gen.S"
+"$CC" -c "$BUILD/isr_gen.S" -o "$BUILD/isr_gen.o"
+
 echo "[4/6] compiling kernel"
 "$CC" -c "$HERE/kernel/start.S" -o "$BUILD/start.o"
 compile_kernel "$HERE/kernel/kernel.c" "$BUILD/kernel.o"
@@ -80,6 +84,11 @@ compile_kernel "$HERE/kernel/memmap.c" "$BUILD/memmap.o"
 compile_kernel "$HERE/kernel/pci.c" "$BUILD/pci.o"
 compile_kernel "$HERE/kernel/fw.c" "$BUILD/fw.o"
 compile_kernel "$HERE/kernel/uefi_log.c" "$BUILD/uefi_log.o"
+compile_kernel "$HERE/kernel/mmio.c" "$BUILD/mmio.o"
+compile_kernel "$HERE/kernel/mmio_probe.c" "$BUILD/mmio_probe.o"
+compile_kernel "$HERE/kernel/idt.c" "$BUILD/idt.o"
+compile_kernel "$HERE/kernel/apic.c" "$BUILD/apic.o"
+compile_kernel "$HERE/kernel/irq_probe.c" "$BUILD/irq_probe.o"
 
 echo "[5/6] linking KERNEL.ELF"
 # The flat-binary kernel has a single RWX load segment by design; there is no
@@ -88,6 +97,8 @@ echo "[5/6] linking KERNEL.ELF"
     -o "$BUILD/KERNEL.ELF" \
     "$BUILD/start.o" "$BUILD/kernel.o" "$BUILD/memmap.o" \
     "$BUILD/pci.o" "$BUILD/fw.o" "$BUILD/uefi_log.o" \
+    "$BUILD/mmio.o" "$BUILD/mmio_probe.o" \
+    "$BUILD/isr_gen.o" "$BUILD/idt.o" "$BUILD/apic.o" "$BUILD/irq_probe.o" \
     "$BUILD/format.o" "$BUILD/string.o" "$BUILD/serial.o"
 
 echo "[6/6] creating KERNEL.BIN"
