@@ -19,6 +19,7 @@
 #include "mmio_probe.h"
 #include "irq_probe.h"
 #include "mem_selftest.h"
+#include "acpi.h"
 
 typedef unsigned char u8;
 typedef unsigned int u32;
@@ -410,7 +411,12 @@ void kernel_main(struct minios_boot_info *bi)
     klog("\n--- page/DMA allocator probe ---\n");
     mem_selftest(bi);
 
-    klog("\n[ page/DMA allocator done - SYSTEM HALTED ]\n");
+    klog("\n[ page/DMA allocator done ]\n");
+
+    klog("\n--- ACPI table probe ---\n");
+    acpi_probe(bi);
+
+    klog("\n[ platform probe done - SYSTEM HALTED ]\n");
     uefi_log_save(bi);
     halt_forever();
 }
