@@ -31,6 +31,8 @@ done
 FW_SRC="${MINIOS_FW:-}"
 if [ -z "$FW_SRC" ]; then
     for candidate in \
+        "$BUILD/iwlwifi-Qu-c0-jf-b0-77.ucode" \
+        "$BUILD/WIFI9.UC" \
         /lib/firmware/intel/iwlwifi/iwlwifi-Qu-c0-jf-b0-77.ucode.zst \
         /lib/firmware/iwlwifi-Qu-c0-jf-b0-77.ucode.zst \
         /lib/firmware/intel/iwlwifi/iwlwifi-Qu-c0-jf-b0-77.ucode \
@@ -61,7 +63,9 @@ if [ -n "$FW_SRC" ] && [ -f "$FW_SRC" ]; then
             fi
             ;;
         *)
-            cp "$FW_SRC" "$FW_BLOB"
+            if [ "$FW_SRC" != "$FW_BLOB" ]; then
+                cp "$FW_SRC" "$FW_BLOB"
+            fi
             ;;
     esac
     FW_ARG=(--firmware "$FW_BLOB")
