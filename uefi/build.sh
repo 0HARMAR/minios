@@ -99,6 +99,9 @@ compile_kernel "$HERE/kernel/arch/delay.c" "$BUILD/delay.o"
 compile_kernel "$HERE/kernel/drivers/iwl/iwl_trans.c" "$BUILD/iwl_trans.o"
 compile_kernel "$HERE/kernel/drivers/iwl/iwl_apm.c" "$BUILD/iwl_apm.o"
 compile_kernel "$HERE/kernel/drivers/iwl/iwl_fw_load.c" "$BUILD/iwl_fw_load.o"
+compile_kernel "$HERE/kernel/drivers/iwl/iwl_gen2.c" "$BUILD/iwl_gen2.o"
+compile_kernel "$HERE/kernel/drivers/iwl/iwl_rx.c" "$BUILD/iwl_rx.o"
+compile_kernel "$HERE/kernel/drivers/iwl/iwl_wfpm.c" "$BUILD/iwl_wfpm.o"
 compile_kernel "$HERE/kernel/selftest/irq_probe.c" "$BUILD/irq_probe.o"
 compile_kernel "$HERE/kernel/mm/page.c" "$BUILD/page.o"
 compile_kernel "$HERE/kernel/mm/dma.c" "$BUILD/dma.o"
@@ -115,6 +118,7 @@ echo "[6/7] linking KERNEL.ELF"
     "$BUILD/mmio.o" "$BUILD/mmio_probe.o" \
     "$BUILD/isr_gen.o" "$BUILD/idt.o" "$BUILD/apic.o" "$BUILD/delay.o" \
     "$BUILD/iwl_trans.o" "$BUILD/iwl_apm.o" "$BUILD/iwl_fw_load.o" \
+    "$BUILD/iwl_gen2.o" "$BUILD/iwl_rx.o" "$BUILD/iwl_wfpm.o" \
     "$BUILD/irq_probe.o" \
     "$BUILD/page.o" "$BUILD/dma.o" "$BUILD/mem_selftest.o" \
     "$BUILD/acpi.o" \

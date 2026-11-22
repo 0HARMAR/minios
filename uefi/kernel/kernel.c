@@ -17,7 +17,7 @@
 #include "fw.h"
 #include "iwl_fw.h"
 #include "iwl_apm.h"
-#include "iwl_fw_load.h"
+#include "iwl_gen2.h"
 #include "uefi_log.h"
 #include "mmio_probe.h"
 #include "irq_probe.h"
@@ -424,18 +424,22 @@ void kernel_main(struct minios_boot_info *bi)
 
     klog("\n[ page/DMA allocator done ]\n");
 
-    klog("\n--- iwlwifi firmware download (INIT) ---\n");
-    iwl_fw_load_probe(bi);
-    klog("\n[ iwlwifi firmware download done ]\n");
+    klog("\n--- iwlwifi gen2 context-info boot ---\n");
+    iwl_gen2_probe(bi);
+    klog("\n[ iwlwifi gen2 boot done ]\n");
 
     klog("\n--- ACPI table probe ---\n");
     acpi_probe(bi);
 
     klog("\n[ platform probe done - SYSTEM HALTED ]\n");
     uefi_log_save(bi);
-    if (iwl_fw_load_hw_seen()) {
-        /* Target bring-up convenience: come back to Windows after the log. */
-        uefi_reset_now(bi);
+    if (iwl_gen2_hw_seen()) {
+        /*
+         * Do not warm-reset the machine here.  A warm reset can hand Windows
+         * a half-initialized 9560; leave the device alone and require a full
+         * power cycle before booting Windows again.
+         */
+        klog("[ iwlwifi target left untouched; power-cycle before Windows ]\n");
     }
     halt_forever();
 }

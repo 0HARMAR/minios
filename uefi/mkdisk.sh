@@ -24,11 +24,17 @@ for f in "$BUILD/BOOTX64.EFI" "$BUILD/KERNEL.BIN"; do
     fi
 done
 
-# Optional M0 firmware blob.  The repo never stores the binary: it is
+# Optional firmware blob.  The repo never stores the binary: it is
 # decompressed from the host's linux-firmware package at image-build time.
+# The target is a 9560 RF on a Qu C0 CNVi MAC, so the gen2 Qu/JF image is
+# preferred; the 9000 image is kept only as a fallback for the old probe.
 FW_SRC="${MINIOS_FW:-}"
 if [ -z "$FW_SRC" ]; then
     for candidate in \
+        /lib/firmware/intel/iwlwifi/iwlwifi-Qu-c0-jf-b0-77.ucode.zst \
+        /lib/firmware/iwlwifi-Qu-c0-jf-b0-77.ucode.zst \
+        /lib/firmware/intel/iwlwifi/iwlwifi-Qu-c0-jf-b0-77.ucode \
+        /lib/firmware/iwlwifi-Qu-c0-jf-b0-77.ucode \
         /lib/firmware/intel/iwlwifi/iwlwifi-9000-pu-b0-jf-b0-46.ucode.zst \
         /lib/firmware/iwlwifi-9000-pu-b0-jf-b0-46.ucode.zst \
         /lib/firmware/intel/iwlwifi/iwlwifi-9000-pu-b0-jf-b0-46.ucode \
@@ -61,7 +67,7 @@ if [ -n "$FW_SRC" ] && [ -f "$FW_SRC" ]; then
     FW_ARG=(--firmware "$FW_BLOB")
     echo "firmware   : $FW_BLOB ($(wc -c < "$FW_BLOB") bytes) from $FW_SRC"
 else
-    echo "warning: no iwlwifi-9000 firmware found; image will run PCI probe only" >&2
+    echo "warning: no iwlwifi firmware found; image will run PCI probe only" >&2
 fi
 
 python3 "$HERE/tools/mkdisk.py" "$IMAGE" \

@@ -18,6 +18,8 @@
 #define IWL_CSR_GIO_CHICKEN_BITS      0x100u
 #define IWL_CSR_DBG_HPET_MEM_REG      0x240u
 #define IWL_CSR_DBG_LINK_PWR_MGMT_REG 0x250u
+#define IWL_CSR_UCODE_DRV_GP1         0x054u
+#define IWL_CSR_UCODE_DRV_GP2         0x060u
 
 /* Host-bus indirect PRPH access (9000 series uses 20-bit PRPH addresses). */
 #define IWL_CSR_HBUS_TARG_PRPH_WADDR  0x444u
@@ -26,8 +28,13 @@
 #define IWL_CSR_HBUS_TARG_PRPH_RDAT   0x450u
 
 /* CSR_INT bits */
+#define IWL_CSR_INT_BIT_ALIVE         0x00000001u
 #define IWL_CSR_INT_BIT_HW_ERR        0x20000000u
+#define IWL_CSR_INT_BIT_FH_RX         0x80000000u
 #define IWL_CSR_INT_BIT_FH_TX         0x08000000u
+
+/* CSR_FH_INT_STATUS Rx bits (legacy channel 0/1). */
+#define IWL_CSR_FH_INT_RX_MASK        0x00030000u
 
 /* CSR_FH_INT_STATUS Tx bits (both DMA channels are cleared together). */
 #define IWL_CSR_FH_INT_TX_MASK        0x00000003u
