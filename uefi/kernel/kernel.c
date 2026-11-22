@@ -1,10 +1,9 @@
 /*
- * kernel.c - Mini-OS 64-bit kernel, UEFI boot + platform/Wi-Fi probe.
+ * kernel.c - Mini-OS 64-bit kernel, UEFI boot + platform probe.
  *
  * The kernel verifies BootInfo, prints long mode/CPU/memory/framebuffer
- * facts, then dumps the UEFI memory map, ACPI RSDP, PCI topology and the
- * optional iwlwifi firmware TLV header.  It does not program interrupts,
- * DMA or the Wi-Fi device yet.
+ * facts, then dumps the UEFI memory map, ACPI RSDP and PCI topology.
+ * Device drivers live outside this file.
  */
 #include "bootinfo.h"
 #include "format.h"
@@ -14,11 +13,6 @@
 #include "log.h"
 #include "memmap.h"
 #include "pci.h"
-#include "fw.h"
-#include "iwl_fw.h"
-#include "iwl_apm.h"
-#include "iwl_gen2.h"
-#include "iwl_port.h"
 #include "uefi_log.h"
 #include "mmio_probe.h"
 #include "irq_probe.h"
@@ -427,25 +421,13 @@ void kernel_main(struct minios_boot_info *bi)
     klog("\n--- PCI/firmware probe ---\n");
     memmap_dump(bi);
     pci_dump();
-    fw_dump(bi);
     pci_dump_target();
-    fw_summary(bi);
-
-    klog("\n--- iwlwifi firmware sections ---\n");
-    iwl_fw_probe(bi);
-    klog("\n[ iwlwifi section probe done ]\n");
-
     klog("\n[ PCI/firmware probe done ]\n");
 
     klog("\n--- BAR/MMIO probe ---\n");
     mmio_probe(bi);
 
     klog("\n[ BAR/MMIO probe done ]\n");
-
-    klog("\n--- iwlwifi M2b: ownership/reset/APM ---\n");
-    iwl_apm_probe(bi);
-    klog("\n[ iwlwifi APM probe done ]\n");
-
     klog("\n--- IRQ/APIC/MSI-X probe ---\n");
     irq_probe(bi);
 
@@ -455,23 +437,10 @@ void kernel_main(struct minios_boot_info *bi)
     mem_selftest(bi);
 
     klog("\n[ page/DMA allocator done ]\n");
-
-    klog("\n--- iwlwifi A-phase gen2 port boot ---\n");
-    iwl_port_probe(bi);
-    klog("\n[ iwlwifi A-phase boot done ]\n");
-
     klog("\n--- ACPI table probe ---\n");
     acpi_probe(bi);
 
     klog("\n[ platform probe done - SYSTEM HALTED ]\n");
     uefi_log_save(bi);
-    if (iwl_port_hw_seen()) {
-        /*
-         * Do not warm-reset the machine here.  A warm reset can hand Windows
-         * a half-initialized 9560; leave the device alone and require a full
-         * power cycle before booting Windows again.
-         */
-        klog("[ iwlwifi target left untouched; power-cycle before Windows ]\n");
-    }
     halt_forever();
 }
