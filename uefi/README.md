@@ -210,3 +210,11 @@ ALIVE 中断到来后，主机要推进 `RFH_Q0_FRBDCB_WIDX_TRG`（MMIO `0x1c80`
 2. 发送 `REPLY_ALIVE`，确认固件命令通路；
 3. 读取固件能力/配置，发 scan 命令；
 4. 再进入认证、802.11 数据面和 IP。
+
+
+## A-phase port
+
+`drivers/iwl/port/` is the Linux-derived Qu C0/JF gen2 transport.
+`kernel.c` calls `iwl_port_probe()`; the old 9000/gen2 experiment files
+remain for reference only.  A-phase build: 251452 bytes, SHA256
+`515247f8b4e4e4160f9dc59d0d5730e82d33d21f7e2999c85ad53acb0be2c0a7`.

@@ -47,7 +47,7 @@ INCLUDES=(
     -I"$HERE/kernel/arch" -I"$HERE/kernel/bus" -I"$HERE/kernel/fw"
     -I"$HERE/kernel/lib" -I"$HERE/kernel/mm" -I"$HERE/kernel/acpi"
     -I"$HERE/kernel/selftest"
-    -I"$HERE/kernel/drivers/iwl"
+    -I"$HERE/kernel/drivers/iwl" -I"$HERE/kernel/drivers/iwl/port"
 )
 
 mkdir -p "$BUILD"
@@ -103,6 +103,10 @@ compile_kernel "$HERE/kernel/drivers/iwl/iwl_gen2.c" "$BUILD/iwl_gen2.o"
 compile_kernel "$HERE/kernel/drivers/iwl/iwl_rx.c" "$BUILD/iwl_rx.o"
 compile_kernel "$HERE/kernel/drivers/iwl/iwl_tx.c" "$BUILD/iwl_tx.o"
 compile_kernel "$HERE/kernel/drivers/iwl/iwl_wfpm.c" "$BUILD/iwl_wfpm.o"
+compile_kernel "$HERE/kernel/drivers/iwl/port/iwl_port_tx.c" "$BUILD/iwl_port_tx.o"
+compile_kernel "$HERE/kernel/drivers/iwl/port/iwl_port_ctxt.c" "$BUILD/iwl_port_ctxt.o"
+compile_kernel "$HERE/kernel/drivers/iwl/port/iwl_port_rx.c" "$BUILD/iwl_port_rx.o"
+compile_kernel "$HERE/kernel/drivers/iwl/port/iwl_port_start.c" "$BUILD/iwl_port_start.o"
 compile_kernel "$HERE/kernel/selftest/irq_probe.c" "$BUILD/irq_probe.o"
 compile_kernel "$HERE/kernel/mm/page.c" "$BUILD/page.o"
 compile_kernel "$HERE/kernel/mm/dma.c" "$BUILD/dma.o"
@@ -120,7 +124,7 @@ echo "[6/7] linking KERNEL.ELF"
     "$BUILD/isr_gen.o" "$BUILD/idt.o" "$BUILD/apic.o" "$BUILD/delay.o" \
     "$BUILD/iwl_trans.o" "$BUILD/iwl_apm.o" "$BUILD/iwl_fw_load.o" \
     "$BUILD/iwl_gen2.o" "$BUILD/iwl_rx.o" "$BUILD/iwl_tx.o" \
-     "$BUILD/iwl_wfpm.o" \
+     "$BUILD/iwl_wfpm.o" "$BUILD/iwl_port_tx.o" "$BUILD/iwl_port_ctxt.o" "$BUILD/iwl_port_rx.o" "$BUILD/iwl_port_start.o" \
     "$BUILD/irq_probe.o" \
     "$BUILD/page.o" "$BUILD/dma.o" "$BUILD/mem_selftest.o" \
     "$BUILD/acpi.o" \

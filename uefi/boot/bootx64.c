@@ -59,6 +59,20 @@ static UINT64 read_cr4(void)
     return value;
 }
 
+static UINT64 read_msr(UINT32 msr)
+{
+    UINT32 low, high;
+
+    __asm__ volatile("rdmsr" : "=a"(low), "=d"(high) : "c"(msr));
+    return ((UINT64)high << 32) | low;
+}
+
+static void write_msr(UINT32 msr, UINT64 value)
+{
+    __asm__ volatile("wrmsr" : : "c"(msr), "a"((UINT32)value),
+                     "d"((UINT32)(value >> 32)));
+}
+
 static int guid_equal(const EFI_GUID *a, const EFI_GUID *b)
 {
     return memcmp(a, b, sizeof(*a)) == 0;
@@ -640,9 +654,20 @@ static void setup_page_tables(UINT64 loader_base, UINT64 loader_size)
         if ((cr4 & (1ULL << 12)) != 0 && (fb_base >> 48) != 0)
             panic("framebuffer is outside the PML5[0] range", EFI_ABORTED);
 
-        /* PCD keeps framebuffer writes uncached on a 64-bit MMIO BAR. */
+        /*
+         * Use PAT entry 4 (write-combining) for the framebuffer.  PCD/UC
+         * makes every 32-bit colour write a separate slow MMIO transaction;
+         * WC lets the CPU combine a scanline into a few bursts.  The PAT
+         * entry is programmed below before CR3 is loaded.
+         */
+        {
+            UINT64 pat = read_msr(0x277);
+            pat &= ~(0xFFULL << 32);
+            pat |= (0x01ULL << 32);   /* entry 4 = WC */
+            write_msr(0x277, pat);
+        }
         for (j = 0; j < 512; j++)
-            gFbPd[j] = (region + (j << 21)) | 0x93;
+            gFbPd[j] = (region + (j << 21)) | 0x1083;
         if (pml4_index == 0) {
             gPdp[pdp_index] = (UINT64)(UINTN)gFbPd | 0x3;
         } else {

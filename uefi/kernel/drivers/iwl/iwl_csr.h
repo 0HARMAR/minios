@@ -9,6 +9,7 @@
 #define IWL_CSR_INT                   0x008u
 #define IWL_CSR_INT_MASK              0x00Cu
 #define IWL_CSR_FH_INT_STATUS         0x010u
+#define IWL_CSR_MAC_SHADOW_REG_CTRL   0x0A8u
 #define IWL_CSR_HW_IF_CONFIG_REG      0x000u
 #define IWL_CSR_RESET                 0x020u
 #define IWL_CSR_GP_CNTRL              0x024u
@@ -19,19 +20,28 @@
 #define IWL_CSR_DBG_HPET_MEM_REG      0x240u
 #define IWL_CSR_DBG_LINK_PWR_MGMT_REG 0x250u
 #define IWL_CSR_UCODE_DRV_GP1         0x054u
+#define IWL_CSR_UCODE_DRV_GP1_CLR     0x05Cu
 #define IWL_CSR_UCODE_DRV_GP2         0x060u
+
+/* GP1 clear bits (Linux iwl-csr.h). */
+#define IWL_CSR_UCODE_SW_BIT_RFKILL        0x00000002u
+#define IWL_CSR_UCODE_DRV_GP1_BIT_CMD_BLOCKED 0x00000004u
 
 /* Host-bus indirect PRPH access (9000 series uses 20-bit PRPH addresses). */
 #define IWL_CSR_HBUS_TARG_PRPH_WADDR  0x444u
 #define IWL_CSR_HBUS_TARG_PRPH_RADDR  0x448u
 #define IWL_CSR_HBUS_TARG_PRPH_WDAT   0x44Cu
 #define IWL_CSR_HBUS_TARG_PRPH_RDAT   0x450u
+#define IWL_CSR_HBUS_TARG_WRPTR        0x460u
 
 /* CSR_INT bits */
 #define IWL_CSR_INT_BIT_ALIVE         0x00000001u
 #define IWL_CSR_INT_BIT_HW_ERR        0x20000000u
 #define IWL_CSR_INT_BIT_FH_RX         0x80000000u
 #define IWL_CSR_INT_BIT_FH_TX         0x08000000u
+
+/* Legacy host-command IDs used by the bring-up tests. */
+#define IWL_NVM_ACCESS_CMD            0x0088u
 
 /* CSR_FH_INT_STATUS Rx bits (legacy channel 0/1). */
 #define IWL_CSR_FH_INT_RX_MASK        0x00030000u

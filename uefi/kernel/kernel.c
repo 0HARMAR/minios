@@ -18,6 +18,7 @@
 #include "iwl_fw.h"
 #include "iwl_apm.h"
 #include "iwl_gen2.h"
+#include "iwl_port.h"
 #include "uefi_log.h"
 #include "mmio_probe.h"
 #include "irq_probe.h"
@@ -152,31 +153,60 @@ static void fb_pixel(u32 x, u32 y, u32 color)
     *(volatile u32 *)(g_fb + (u64)y * g_pitch * 4 + (u64)x * 4) = color;
 }
 
+/*
+ * The framebuffer is write-combining.  A byte-at-a-time memmove over an
+ * 8 MiB screen is still millions of stores, so scroll with 64-bit REP MOVSQ
+ * and fill with REP STOSQ; the WC buffer then combines them into bursts.
+ */
+static void fb_copy_qwords(void *dst, const void *src, u64 bytes)
+{
+    u8 *d = (u8 *)dst;
+    const u8 *s = (const u8 *)src;
+    u64 q = bytes >> 3;
+    u64 r = bytes & 7u;
+
+    if (q != 0) {
+        __asm__ volatile("cld; rep movsq"
+                         : "+D"(d), "+S"(s), "+c"(q)
+                         :
+                         : "memory");
+    }
+    while (r-- != 0)
+        *d++ = *s++;
+}
+
+static void fb_fill_qwords(void *dst, u32 color, u64 pixels)
+{
+    u8 *d = (u8 *)dst;
+    u64 q = pixels >> 1;
+    u64 color64 = ((u64)color << 32) | color;
+
+    if (q != 0) {
+        __asm__ volatile("cld; rep stosq"
+                         : "+D"(d), "+c"(q)
+                         : "a"(color64)
+                         : "memory");
+    }
+    if ((pixels & 1u) != 0)
+        *(volatile u32 *)d = color;
+}
+
 static void fb_clear(void)
 {
-    volatile u32 *p = (volatile u32 *)g_fb;
-    u64 count = (u64)g_pitch * g_height;
-    u64 i;
-
-    for (i = 0; i < count; i++)
-        p[i] = g_bg;
+    fb_fill_qwords(g_fb, g_bg, (u64)g_pitch * g_height);
 }
 
 static void fb_scroll(void)
 {
     u64 line_bytes = (u64)g_pitch * 4;
     u64 tail;
-    volatile u32 *p;
-    u64 i;
 
     if (g_line_h >= g_height)
         return;
-    memmove(g_fb, g_fb + line_bytes * g_line_h,
-            line_bytes * (g_height - g_line_h));
+    fb_copy_qwords(g_fb, g_fb + line_bytes * g_line_h,
+                   line_bytes * (g_height - g_line_h));
     tail = line_bytes * (g_height - g_line_h);
-    p = (volatile u32 *)(g_fb + tail);
-    for (i = 0; i < (u64)g_pitch * g_line_h; i++)
-        p[i] = g_bg;
+    fb_fill_qwords(g_fb + tail, g_bg, (u64)g_pitch * g_line_h);
 }
 
 static void fb_newline(void)
@@ -300,8 +330,10 @@ void klog(const char *fmt, ...)
     g_logbuf[g_loglen] = '\0';
 
     serial_puts(buf);
-    if (g_fb != (u8 *)0)
+    if (g_fb != (u8 *)0) {
         fb_puts(buf);
+        __asm__ volatile("sfence" ::: "memory");
+    }
 }
 
 const char *klog_data(unsigned long *len)
@@ -424,16 +456,16 @@ void kernel_main(struct minios_boot_info *bi)
 
     klog("\n[ page/DMA allocator done ]\n");
 
-    klog("\n--- iwlwifi gen2 context-info boot ---\n");
-    iwl_gen2_probe(bi);
-    klog("\n[ iwlwifi gen2 boot done ]\n");
+    klog("\n--- iwlwifi A-phase gen2 port boot ---\n");
+    iwl_port_probe(bi);
+    klog("\n[ iwlwifi A-phase boot done ]\n");
 
     klog("\n--- ACPI table probe ---\n");
     acpi_probe(bi);
 
     klog("\n[ platform probe done - SYSTEM HALTED ]\n");
     uefi_log_save(bi);
-    if (iwl_gen2_hw_seen()) {
+    if (iwl_port_hw_seen()) {
         /*
          * Do not warm-reset the machine here.  A warm reset can hand Windows
          * a half-initialized 9560; leave the device alone and require a full

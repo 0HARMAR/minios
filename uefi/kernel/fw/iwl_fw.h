@@ -5,6 +5,7 @@
 
 #define IWL_FW_TLV_SEC_RT 19u
 #define IWL_FW_TLV_SEC_INIT 20u
+#define IWL_FW_TLV_PHY_SKU 18u
 #define IWL_FW_MAX_SECTIONS 64
 
 /*
@@ -22,6 +23,8 @@ struct iwl_fw_section {
 
 struct iwl_fw_image {
     unsigned int type;            /* TLV type (SEC_RT / SEC_INIT) */
+    unsigned int phy_config;      /* IWL_UCODE_TLV_PHY_SKU, if present */
+    int has_phy_config;
     int count;
     struct iwl_fw_section sec[IWL_FW_MAX_SECTIONS];
 };

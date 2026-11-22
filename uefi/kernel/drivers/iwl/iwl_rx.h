@@ -12,6 +12,12 @@
 int iwl_rx_prepare(const struct iwl_dev *d);
 int iwl_rx_init(const struct iwl_dev *d);
 int iwl_rx_wait_alive(const struct iwl_dev *d, unsigned int timeout_ms);
+/* SKU ID from the last ALIVE notification; returns 0 if captured. */
+int iwl_rx_alive_sku(iwl_u32 sku[3]);
+int iwl_rx_wait_echo(const struct iwl_dev *d, unsigned int timeout_ms);
+int iwl_rx_wait_nvm(const struct iwl_dev *d, unsigned int timeout_ms);
+int iwl_rx_wait_tx_ant(const struct iwl_dev *d, unsigned int timeout_ms);
+int iwl_rx_wait_smem(const struct iwl_dev *d, unsigned int timeout_ms);
 void iwl_rx_fini(const struct iwl_dev *d);
 
 /* Physical addresses of the free-RBD, used-RBD and status tables. */

@@ -56,6 +56,8 @@
 #define IWL_RFH_IDLE_MASK              0xE0000000u
 
 #define IWL_REPLY_ALIVE                0x01u
+#define IWL_ECHO_CMD                  0x03u
+#define IWL_TX_ANT_CONFIGURATION_CMD 0x98u
 #define IWL_ALIVE_STATUS_OK            0xCAFEu
 #define IWL_RX_SENTINEL                0xA5A5A5A2u
 
@@ -88,6 +90,18 @@ struct iwl_rx_ring {
 };
 
 static struct iwl_rx_ring g_rx;
+static iwl_u32 g_alive_sku[3];
+static int g_alive_sku_valid;
+
+int iwl_rx_alive_sku(iwl_u32 sku[3])
+{
+    if (sku == (iwl_u32 *)0 || !g_alive_sku_valid)
+        return -1;
+    sku[0] = g_alive_sku[0];
+    sku[1] = g_alive_sku[1];
+    sku[2] = g_alive_sku[2];
+    return 0;
+}
 
 static void iwl_rx_disable_msix(const struct iwl_dev *d)
 {
@@ -355,7 +369,8 @@ int iwl_rx_init(const struct iwl_dev *d)
 }
 
 static int iwl_rx_handle_packet(const struct iwl_dev *d, const unsigned char *p,
-                                int *alive)
+                                int *alive, int *echo, int *nvm, int *tx_ant,
+                                int *smem)
 {
     iwl_u32 raw = *(const volatile iwl_u32 *)p;
     unsigned int len = raw & 0x00003FFFu;
@@ -367,6 +382,8 @@ static int iwl_rx_handle_packet(const struct iwl_dev *d, const unsigned char *p,
     iwl_u32 minor;
     unsigned char subtype;
     unsigned char type;
+    iwl_u32 sku0, sku1, sku2;
+    unsigned short flags;
 
     (void)d;
 
@@ -377,6 +394,45 @@ static int iwl_rx_handle_packet(const struct iwl_dev *d, const unsigned char *p,
 
     klog("IWL: Rx packet len=%u cmd=0x%02x group=%u seq=0x%04x\n",
          len, cmd, group, seq);
+
+    if (cmd == 0x00 && group == 0) {
+        klog("IWL: SHARED_MEM_CFG response len=%u\n", len);
+        *smem = 1;
+        return 0;
+    }
+
+    if (cmd == IWL_NVM_ACCESS_CMD) {
+        unsigned int off, rlen, rtype, status;
+
+        if (len < 16) {
+            klog("IWL: NVM response too short: len=%u\n", len);
+        } else {
+            off = (unsigned int)p[8] | ((unsigned int)p[9] << 8);
+            rlen = (unsigned int)p[10] | ((unsigned int)p[11] << 8);
+            rtype = (unsigned int)p[12] | ((unsigned int)p[13] << 8);
+            status = (unsigned int)p[14] | ((unsigned int)p[15] << 8);
+            klog("IWL: NVM response off=%u len=%u type=%u status=%u "
+                 "data=%02x %02x %02x %02x\n",
+                 off, rlen, rtype, status, p[16], p[17], p[18], p[19]);
+        }
+        *nvm = 1;
+        return 0;
+    }
+
+    if (cmd == IWL_TX_ANT_CONFIGURATION_CMD) {
+        klog("IWL: TX_ANT_CONFIGURATION response len=%u\n", len);
+        *tx_ant = 1;
+        return 0;
+    }
+
+    if (cmd == IWL_ECHO_CMD) {
+        if (len >= 16) {
+            klog("IWL: ECHO response payload=%c%c%c%c\n",
+                 p[8], p[9], p[10], p[11]);
+        }
+        *echo = 1;
+        return 0;
+    }
 
     if (cmd != IWL_REPLY_ALIVE)
         return 0;
@@ -393,8 +449,25 @@ static int iwl_rx_handle_packet(const struct iwl_dev *d, const unsigned char *p,
             ((iwl_u32)p[18] << 16) | ((iwl_u32)p[19] << 24);
     subtype = p[20];
     type = p[21];
-    klog("IWL: ALIVE status=0x%04x lmac=%u.%u type=%u subtype=%u\n",
-         status, major, minor, type, subtype);
+    flags = (unsigned short)(p[10] | (p[11] << 8));
+    sku0 = sku1 = sku2 = 0;
+    if (len >= 136u) {
+        sku0 = (iwl_u32)p[124] | ((iwl_u32)p[125] << 8) |
+               ((iwl_u32)p[126] << 16) | ((iwl_u32)p[127] << 24);
+        sku1 = (iwl_u32)p[128] | ((iwl_u32)p[129] << 8) |
+               ((iwl_u32)p[130] << 16) | ((iwl_u32)p[131] << 24);
+        sku2 = (iwl_u32)p[132] | ((iwl_u32)p[133] << 8) |
+               ((iwl_u32)p[134] << 16) | ((iwl_u32)p[135] << 24);
+        g_alive_sku[0] = sku0;
+        g_alive_sku[1] = sku1;
+        g_alive_sku[2] = sku2;
+        g_alive_sku_valid = 1;
+        klog("IWL: ALIVE status=0x%04x flags=0x%04x lmac=%u.%u type=%u subtype=%u sku=%08x/%08x/%08x\n",
+             status, flags, major, minor, type, subtype, sku0, sku1, sku2);
+    } else {
+        klog("IWL: ALIVE status=0x%04x flags=0x%04x lmac=%u.%u type=%u subtype=%u (short len=%u)\n",
+             status, flags, major, minor, type, subtype, len);
+    }
     *alive = 1;
     return 0;
 }
@@ -405,6 +478,10 @@ int iwl_rx_wait_alive(const struct iwl_dev *d, unsigned int timeout_ms)
     unsigned int closed;
     unsigned int inta;
     int alive = 0;
+    int echo = 0;
+    int nvm = 0;
+    int tx_ant = 0;
+    int smem = 0;
     int saw_int = 0;
     int restocked = 0;
 
@@ -424,7 +501,7 @@ int iwl_rx_wait_alive(const struct iwl_dev *d, unsigned int timeout_ms)
                 (const unsigned char *)g_rx.bufs +
                 (unsigned long long)g_rx.read * IWL_RX_BUF_SIZE;
 
-            iwl_rx_handle_packet(d, buf, &alive);
+            iwl_rx_handle_packet(d, buf, &alive, &echo, &nvm, &tx_ant, &smem);
             g_rx.read = (g_rx.read + 1u) & (g_rx.n - 1u);
             if (alive)
                 break;
@@ -485,6 +562,191 @@ int iwl_rx_wait_alive(const struct iwl_dev *d, unsigned int timeout_ms)
     return -1;
 }
 
+int iwl_rx_wait_echo(const struct iwl_dev *d, unsigned int timeout_ms)
+{
+    unsigned int elapsed;
+    unsigned int closed;
+    unsigned int inta;
+    int echo = 0;
+    int nvm = 0;
+    int alive = 0;
+    int tx_ant = 0;
+    int smem = 0;
+
+    if (!g_rx.ready)
+        return -1;
+
+    klog("IWL: waiting for ECHO response (timeout=%u ms)\n", timeout_ms);
+
+    for (elapsed = 0; elapsed < timeout_ms; elapsed++) {
+        dma_barrier();
+        closed = ((const volatile struct iwl_rb_status *)g_rx.stts)->closed_rb_num;
+        closed &= (g_rx.n - 1u);
+
+        while (g_rx.read != closed) {
+            const unsigned char *buf =
+                (const unsigned char *)g_rx.bufs +
+                (unsigned long long)g_rx.read * IWL_RX_BUF_SIZE;
+
+            iwl_rx_handle_packet(d, buf, &alive, &echo, &nvm, &tx_ant, &smem);
+            g_rx.read = (g_rx.read + 1u) & (g_rx.n - 1u);
+            if (echo)
+                break;
+        }
+        if (echo)
+            break;
+
+        inta = iwl_read32(d, IWL_CSR_INT);
+        if ((inta & IWL_CSR_INT_BIT_HW_ERR) != 0) {
+            klog("IWL: HW error while waiting ECHO (CSR_INT=0x%08x)\n", inta);
+            iwl_write32(d, IWL_CSR_INT, IWL_CSR_INT_BIT_HW_ERR);
+        }
+        if ((inta & IWL_CSR_INT_BIT_FH_RX) != 0) {
+            iwl_write32(d, IWL_CSR_INT, IWL_CSR_INT_BIT_FH_RX);
+            iwl_write32(d, IWL_CSR_FH_INT_STATUS, IWL_CSR_FH_INT_RX_MASK);
+        }
+        delay_ms(1);
+    }
+
+    if (echo) {
+        klog("IWL: ECHO response received after %u ms\n", elapsed);
+        return 0;
+    }
+
+    klog("IWL: ECHO timeout after %u ms CSR_INT=0x%08x FH_INT=0x%08x "
+         "closed=%u read=%u GP1=0x%08x GP2=0x%08x\n",
+         timeout_ms, iwl_read32(d, IWL_CSR_INT),
+         iwl_read32(d, IWL_CSR_FH_INT_STATUS),
+         ((const volatile struct iwl_rb_status *)g_rx.stts)->closed_rb_num,
+         g_rx.read, iwl_read32(d, IWL_CSR_UCODE_DRV_GP1),
+         iwl_read32(d, IWL_CSR_UCODE_DRV_GP2));
+    return -1;
+}
+
+
+int iwl_rx_wait_nvm(const struct iwl_dev *d, unsigned int timeout_ms)
+{
+    unsigned int elapsed;
+    unsigned int closed;
+    unsigned int inta;
+    int nvm = 0;
+    int echo = 0;
+    int alive = 0;
+    int tx_ant = 0;
+    int smem = 0;
+
+    if (!g_rx.ready)
+        return -1;
+
+    klog("IWL: waiting for NVM_ACCESS response (timeout=%u ms)\n", timeout_ms);
+
+    for (elapsed = 0; elapsed < timeout_ms; elapsed++) {
+        dma_barrier();
+        closed = ((const volatile struct iwl_rb_status *)g_rx.stts)->closed_rb_num;
+        closed &= (g_rx.n - 1u);
+
+        while (g_rx.read != closed) {
+            const unsigned char *buf =
+                (const unsigned char *)g_rx.bufs +
+                (unsigned long long)g_rx.read * IWL_RX_BUF_SIZE;
+
+            iwl_rx_handle_packet(d, buf, &alive, &echo, &nvm, &tx_ant, &smem);
+            g_rx.read = (g_rx.read + 1u) & (g_rx.n - 1u);
+            if (nvm)
+                break;
+        }
+        if (nvm)
+            break;
+
+        inta = iwl_read32(d, IWL_CSR_INT);
+        if ((inta & IWL_CSR_INT_BIT_HW_ERR) != 0) {
+            klog("IWL: HW error while waiting NVM (CSR_INT=0x%08x)\n", inta);
+            iwl_write32(d, IWL_CSR_INT, IWL_CSR_INT_BIT_HW_ERR);
+        }
+        if ((inta & IWL_CSR_INT_BIT_FH_RX) != 0) {
+            iwl_write32(d, IWL_CSR_INT, IWL_CSR_INT_BIT_FH_RX);
+            iwl_write32(d, IWL_CSR_FH_INT_STATUS, IWL_CSR_FH_INT_RX_MASK);
+        }
+        delay_ms(1);
+    }
+
+    if (nvm) {
+        klog("IWL: NVM response received after %u ms\n", elapsed);
+        return 0;
+    }
+
+    klog("IWL: NVM timeout after %u ms CSR_INT=0x%08x FH_INT=0x%08x "
+         "closed=%u read=%u GP1=0x%08x GP2=0x%08x\n",
+         timeout_ms, iwl_read32(d, IWL_CSR_INT),
+         iwl_read32(d, IWL_CSR_FH_INT_STATUS),
+         ((const volatile struct iwl_rb_status *)g_rx.stts)->closed_rb_num,
+         g_rx.read, iwl_read32(d, IWL_CSR_UCODE_DRV_GP1),
+         iwl_read32(d, IWL_CSR_UCODE_DRV_GP2));
+    return -1;
+}
+
+int iwl_rx_wait_tx_ant(const struct iwl_dev *d, unsigned int timeout_ms)
+{
+    unsigned int elapsed;
+    unsigned int closed;
+    unsigned int inta;
+    int tx_ant = 0;
+    int echo = 0;
+    int nvm = 0;
+    int alive = 0;
+
+    if (!g_rx.ready)
+        return -1;
+
+    int smem = 0;
+
+    klog("IWL: waiting for TX_ANT response (timeout=%u ms)\n", timeout_ms);
+
+    for (elapsed = 0; elapsed < timeout_ms; elapsed++) {
+        dma_barrier();
+        closed = ((const volatile struct iwl_rb_status *)g_rx.stts)->closed_rb_num;
+        closed &= (g_rx.n - 1u);
+
+        while (g_rx.read != closed) {
+            const unsigned char *buf =
+                (const unsigned char *)g_rx.bufs +
+                (unsigned long long)g_rx.read * IWL_RX_BUF_SIZE;
+
+            iwl_rx_handle_packet(d, buf, &alive, &echo, &nvm, &tx_ant, &smem);
+            g_rx.read = (g_rx.read + 1u) & (g_rx.n - 1u);
+            if (tx_ant)
+                break;
+        }
+        if (tx_ant)
+            break;
+
+        inta = iwl_read32(d, IWL_CSR_INT);
+        if ((inta & IWL_CSR_INT_BIT_HW_ERR) != 0) {
+            klog("IWL: HW error while waiting TX_ANT (CSR_INT=0x%08x)\n", inta);
+            iwl_write32(d, IWL_CSR_INT, IWL_CSR_INT_BIT_HW_ERR);
+        }
+        if ((inta & IWL_CSR_INT_BIT_FH_RX) != 0) {
+            iwl_write32(d, IWL_CSR_INT, IWL_CSR_INT_BIT_FH_RX);
+            iwl_write32(d, IWL_CSR_FH_INT_STATUS, IWL_CSR_FH_INT_RX_MASK);
+        }
+        delay_ms(1);
+    }
+
+    if (tx_ant) {
+        klog("IWL: TX_ANT response received after %u ms\n", elapsed);
+        return 0;
+    }
+
+    klog("IWL: TX_ANT timeout after %u ms CSR_INT=0x%08x FH_INT=0x%08x "
+         "closed=%u read=%u GP1=0x%08x GP2=0x%08x\n",
+         timeout_ms, iwl_read32(d, IWL_CSR_INT),
+         iwl_read32(d, IWL_CSR_FH_INT_STATUS),
+         ((const volatile struct iwl_rb_status *)g_rx.stts)->closed_rb_num,
+         g_rx.read, iwl_read32(d, IWL_CSR_UCODE_DRV_GP1),
+         iwl_read32(d, IWL_CSR_UCODE_DRV_GP2));
+    return -1;
+}
+
 void iwl_rx_fini(const struct iwl_dev *d)
 {
     if (!g_rx.ready)
@@ -500,4 +762,66 @@ void iwl_rx_fini(const struct iwl_dev *d)
     iwl_release_nic_access((struct iwl_dev *)d);
     iwl_rx_free_ring();
     klog("IWL: RFH ring stopped and freed\n");
+}
+
+
+int iwl_rx_wait_smem(const struct iwl_dev *d, unsigned int timeout_ms)
+{
+    unsigned int elapsed;
+    unsigned int closed;
+    unsigned int inta;
+    int smem = 0;
+    int echo = 0;
+    int nvm = 0;
+    int alive = 0;
+    int tx_ant = 0;
+
+    if (!g_rx.ready)
+        return -1;
+
+    klog("IWL: waiting for SHARED_MEM response (timeout=%u ms)\n", timeout_ms);
+
+    for (elapsed = 0; elapsed < timeout_ms; elapsed++) {
+        dma_barrier();
+        closed = ((const volatile struct iwl_rb_status *)g_rx.stts)->closed_rb_num;
+        closed &= (g_rx.n - 1u);
+
+        while (g_rx.read != closed) {
+            const unsigned char *buf =
+                (const unsigned char *)g_rx.bufs +
+                (unsigned long long)g_rx.read * IWL_RX_BUF_SIZE;
+
+            iwl_rx_handle_packet(d, buf, &alive, &echo, &nvm, &tx_ant, &smem);
+            g_rx.read = (g_rx.read + 1u) & (g_rx.n - 1u);
+            if (smem)
+                break;
+        }
+        if (smem)
+            break;
+
+        inta = iwl_read32(d, IWL_CSR_INT);
+        if ((inta & IWL_CSR_INT_BIT_HW_ERR) != 0) {
+            klog("IWL: HW error while waiting SHARED_MEM (CSR_INT=0x%08x)\n", inta);
+            iwl_write32(d, IWL_CSR_INT, IWL_CSR_INT_BIT_HW_ERR);
+        }
+        if ((inta & IWL_CSR_INT_BIT_FH_RX) != 0) {
+            iwl_write32(d, IWL_CSR_INT, IWL_CSR_INT_BIT_FH_RX);
+            iwl_write32(d, IWL_CSR_FH_INT_STATUS, IWL_CSR_FH_INT_RX_MASK);
+        }
+        delay_ms(1);
+    }
+
+    if (smem) {
+        klog("IWL: SHARED_MEM response received after %u ms\n", elapsed);
+        return 0;
+    }
+
+    klog("IWL: SHARED_MEM timeout after %u ms CSR_INT=0x%08x FH_INT=0x%08x "
+         "closed=%u read=%u GP1=0x%08x GP2=0x%08x\n",
+         timeout_ms, iwl_read32(d, IWL_CSR_INT),
+         iwl_read32(d, IWL_CSR_FH_INT_STATUS),
+         ((const volatile struct iwl_rb_status *)g_rx.stts)->closed_rb_num,
+         g_rx.read, iwl_read32(d, IWL_CSR_UCODE_DRV_GP1),
+         iwl_read32(d, IWL_CSR_UCODE_DRV_GP2));
+    return -1;
 }

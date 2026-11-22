@@ -17,4 +17,11 @@ void uefi_log_save(const struct minios_boot_info *bi);
  */
 void uefi_reset_now(const struct minios_boot_info *bi);
 
+/*
+ * Query the UEFI PNVM variable size without loading it.  Returns 0 when the
+ * variable exists (or is at least queryable), -1 otherwise.  Used only for
+ * diagnostics until the PNVM loader is implemented.
+ */
+int uefi_pnvm_probe(const struct minios_boot_info *bi, unsigned long *size_out);
+
 #endif /* MINIOS_UEFI_LOG_H */

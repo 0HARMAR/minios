@@ -38,6 +38,10 @@ typedef efi_status (__attribute__((ms_abi)) *efi_set_variable_t)(
 typedef void (__attribute__((ms_abi)) *efi_reset_system_t)(
     u32 reset_type, efi_status status, u64 data_size, void *data);
 
+typedef efi_status (__attribute__((ms_abi)) *efi_get_variable_t)(
+    char16 *name, efi_guid *guid, u32 *attributes,
+    unsigned long *data_size, void *data);
+
 typedef struct {
     efi_table_header hdr;
     void *get_time;
@@ -46,7 +50,7 @@ typedef struct {
     void *set_wakeup_time;
     void *set_virtual_address_map;
     void *convert_pointer;
-    void *get_variable;
+    efi_get_variable_t get_variable;
     void *get_next_variable_name;
     efi_set_variable_t set_variable;
     void *get_next_high_monotonic_count;
@@ -164,4 +168,41 @@ void uefi_reset_now(const struct minios_boot_info *bi)
 
     klog("UEFI: warm reset after saving the bring-up log\n");
     rt->reset_system(EFI_RESET_WARM, 0, 0, (void *)0);
+}
+
+
+int uefi_pnvm_probe(const struct minios_boot_info *bi, unsigned long *size_out)
+{
+    static char16 pnvm_name[] = {
+        'U', 'e', 'f', 'i', 'C', 'n', 'v', 'W', 'l', 'a', 'n',
+        'O', 'e', 'm', 'S', 'i', 'g', 'n', 'e', 'd', 'P', 'n', 'v', 'm', 0
+    };
+    static efi_guid wifi_guid = {
+        0x92DAAF2Fu, 0xC02Bu, 0x455Bu,
+        { 0xB2, 0xEC, 0xF5, 0xA3, 0x59, 0x4F, 0x4A, 0xEA }
+    };
+    efi_runtime_services *rt;
+    unsigned long size = 0;
+    efi_status status;
+
+    if (size_out != (unsigned long *)0)
+        *size_out = 0;
+    if (bi->runtime_services == 0 || bi->runtime_services >= LOW_4GIB)
+        return -1;
+    if (!runtime_below_4gib(bi))
+        return -1;
+
+    rt = (efi_runtime_services *)(unsigned long)bi->runtime_services;
+    if (rt->hdr.signature != EFI_RUNTIME_SERVICES_SIGNATURE ||
+        rt->get_variable == (efi_get_variable_t)0)
+        return -1;
+
+    status = rt->get_variable(pnvm_name, &wifi_guid, (u32 *)0,
+                              &size, (void *)0);
+    if (size_out != (unsigned long *)0)
+        *size_out = size;
+    klog("UEFI PNVM: GetVariable status=0x%llx size=%lu\n",
+         (unsigned long long)status, size);
+    return (status == 0 ||
+            status == 0x8000000000000005ULL) ? 0 : -1;
 }

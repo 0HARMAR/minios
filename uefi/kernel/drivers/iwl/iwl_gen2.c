@@ -18,6 +18,7 @@
 #include "iwl_rx.h"
 #include "iwl_tx.h"
 #include "iwl_trans.h"
+#include "uefi_log.h"
 #include "bootinfo.h"
 #include "dma.h"
 #include "delay.h"
@@ -34,7 +35,8 @@
 
 #define IWL_GEN2_RBD_CB_EXP        6u   /* 64 RBDs */
 #define IWL_GEN2_RB_SIZE_4K        4u
-#define IWL_GEN2_TXQ_CB_EXP        5u   /* TFD_QUEUE_CB_SIZE(256) */
+#define IWL_GEN2_TXQ_CB_EXP        2u   /* TFD_QUEUE_CB_SIZE(32) */
+#define IWL_GEN2_SEND_SF           0    /* isolation test: TX_ANT only */
 
 struct iwl_gen2_piece {
     void *block;
@@ -52,6 +54,29 @@ static void iwl_gen2_prph_write(const struct iwl_dev *d, iwl_u32 addr,
     iwl_write32(d, IWL_CSR_HBUS_TARG_PRPH_WADDR,
                 (addr & IWL_GEN2_PRPH_MASK) | IWL_GEN2_PRPH_READ_CMD);
     iwl_write32(d, IWL_CSR_HBUS_TARG_PRPH_WDAT, val);
+}
+
+static void iwl_gen2_apply_radio_config(const struct iwl_dev *d,
+                                        unsigned int phy_config)
+{
+    iwl_u32 rev = iwl_read32(d, IWL_CSR_HW_REV);
+    iwl_u32 radio_type = phy_config & 0x3u;
+    iwl_u32 radio_step = (phy_config >> 2) & 0x3u;
+    iwl_u32 radio_dash = (phy_config >> 4) & 0x3u;
+    iwl_u32 val;
+    iwl_u32 old;
+    iwl_u32 mask = 0x0000FF0Fu; /* MAC step/dash, PHY type/step/dash, SI */
+
+    val = rev & 0xFu;
+    val |= radio_type << 10;
+    val |= radio_dash << 12;
+    val |= radio_step << 14;
+
+    old = iwl_read32(d, IWL_CSR_HW_IF_CONFIG_REG);
+    iwl_write32(d, IWL_CSR_HW_IF_CONFIG_REG, (old & ~mask) | val);
+    klog("IWL: gen2 radio cfg phy=0x%08x type=%u step=%u dash=%u HW_IF 0x%08x->0x%08x\n",
+         phy_config, radio_type, radio_step, radio_dash, old,
+         iwl_read32(d, IWL_CSR_HW_IF_CONFIG_REG));
 }
 
 static void iwl_gen2_write64(const struct iwl_dev *d, iwl_u32 addr,
@@ -196,6 +221,32 @@ void iwl_gen2_probe(const struct minios_boot_info *bi)
     klog("IWL: gen2 PCI command=0x%04x (bus master enabled)\n",
          pci_config_read16(d.bus, d.dev, d.func, 0x04));
 
+    /*
+     * Linux iwl_trans_pcie_gen2_start_fw() clears these uCode GPIO1
+     * latches before nic_init.  A stale CMD_BLOCKED bit makes the
+     * firmware reject host commands even though ALIVE succeeds.
+     */
+    klog("IWL: gen2 UCODE_DRV_GP1 before clear=0x%08x\n",
+         iwl_read32(&d, IWL_CSR_UCODE_DRV_GP1));
+    iwl_write32(&d, IWL_CSR_UCODE_DRV_GP1_CLR,
+                IWL_CSR_UCODE_SW_BIT_RFKILL);
+    iwl_write32(&d, IWL_CSR_UCODE_DRV_GP1_CLR,
+                IWL_CSR_UCODE_DRV_GP1_BIT_CMD_BLOCKED);
+    iwl_write32(&d, IWL_CSR_INT, 0xFFFFFFFFu);
+    klog("IWL: gen2 UCODE_DRV_GP1 after clear=0x%08x\n",
+         iwl_read32(&d, IWL_CSR_UCODE_DRV_GP1));
+
+    sections = iwl_fw_parse(bi, IWL_FW_TLV_SEC_RT, &img);
+    if (sections <= 0) {
+        klog("IWL: gen2 firmware parse failed rc=%d\n", sections);
+        return;
+    }
+    klog("IWL: gen2 firmware sections=%d (TLV %u) phy_config=0x%08x%s\n",
+         sections, IWL_FW_TLV_SEC_RT, img.phy_config,
+         img.has_phy_config ? "" : " (missing)");
+    if (img.has_phy_config)
+        iwl_gen2_apply_radio_config(&d, img.phy_config);
+
     if (iwl_rx_prepare(&d) != 0) {
         klog("IWL: gen2 RX prepare failed\n");
         return;
@@ -204,14 +255,6 @@ void iwl_gen2_probe(const struct minios_boot_info *bi)
         klog("IWL: gen2 RX DMA addresses unavailable\n");
         return;
     }
-
-    sections = iwl_fw_parse(bi, IWL_FW_TLV_SEC_RT, &img);
-    if (sections <= 0) {
-        klog("IWL: gen2 firmware parse failed rc=%d\n", sections);
-        return;
-    }
-    klog("IWL: gen2 firmware sections=%d (TLV %u)\n",
-         sections, IWL_FW_TLV_SEC_RT);
 
     ctxt = (struct iwl_ctxt_info *)dma_alloc(sizeof(*ctxt),
                                              IWL_GEN2_CTXT_ALIGN,
@@ -253,6 +296,11 @@ void iwl_gen2_probe(const struct minios_boot_info *bi)
     ctxt->cmd_queue_addr = txq_phys;
     ctxt->cmd_queue_size = IWL_GEN2_TXQ_CB_EXP;
 
+    /* Linux does this in iwl_pcie_gen2_nic_init() before the context kick. */
+    iwl_set_bits(&d, IWL_CSR_MAC_SHADOW_REG_CTRL, 0x800FFFFFu);
+    klog("IWL: gen2 MAC_SHADOW_REG_CTRL=0x%08x\n",
+         iwl_read32(&d, IWL_CSR_MAC_SHADOW_REG_CTRL));
+
     if (iwl_gen2_copy_image(&img, ctxt) != 0) {
         klog("IWL: gen2 firmware DRAM copy failed\n");
         return;
@@ -270,11 +318,81 @@ void iwl_gen2_probe(const struct minios_boot_info *bi)
 
     klog("IWL: gen2 context=0x%08llx control=0x%08x size=%u\n",
          ctxt_phys, control_flags, sizeof(*ctxt));
+    klog("IWL: gen2 hcmd addr=0x%08llx size=%u rbd=0x%08llx/0x%08llx/0x%08llx\n",
+         ctxt->cmd_queue_addr, ctxt->cmd_queue_size,
+         ctxt->free_rbd_addr, ctxt->used_rbd_addr, ctxt->status_wr_ptr);
+    klog("IWL: gen2 CTXT_INFO_BA readback=0x%08x\n",
+         iwl_read32(&d, IWL_CTXT_CSR_BA));
+    klog("IWL: gen2 HW_IF=0x%08x RF_ID=0x%08x\n",
+         iwl_read32(&d, IWL_CSR_HW_IF_CONFIG_REG),
+         iwl_read32(&d, 0x09Cu));
     klog("IWL: gen2 CPU kicked; waiting for ALIVE\n");
 
-    if (iwl_rx_wait_alive(&d, 5000) == 0) {
-        klog("IWL: gen2 ALIVE complete\n");
-    } else {
+    if (iwl_rx_wait_alive(&d, 5000) != 0) {
         klog("IWL: gen2 ALIVE failed; device left untouched\n");
+        return;
     }
+    klog("IWL: gen2 ALIVE complete\n");
+
+    {
+        iwl_u32 sku[3];
+
+        if (iwl_rx_alive_sku(sku) == 0) {
+            klog("IWL: gen2 ALIVE SKU=%08x/%08x/%08x\n",
+                 sku[0], sku[1], sku[2]);
+            if ((sku[0] | sku[1] | sku[2]) != 0) {
+                unsigned long pnvm_size = 0;
+
+                (void)uefi_pnvm_probe(bi, &pnvm_size);
+                klog("IWL: gen2 PNVM load required before host commands\n");
+                klog("IWL: gen2 UEFI PNVM size=%lu\n", pnvm_size);
+                klog("IWL: gen2 stopping before SF/TX_ANT; PNVM not implemented\n");
+                return;
+            }
+        } else {
+            klog("IWL: gen2 ALIVE SKU unavailable\n");
+        }
+    }
+
+    /*
+     * The ALIVE interrupt is still latched.  Clear it (and any boot-time
+     * SW_ERR) before ringing the doorbell, so the ECHO timeout status is
+     * attributable to the command, not to firmware startup.
+     */
+    klog("IWL: gen2 pre-command CSR_INT=0x%08x FH_INT=0x%08x\n",
+         iwl_read32(&d, IWL_CSR_INT),
+         iwl_read32(&d, IWL_CSR_FH_INT_STATUS));
+    iwl_write32(&d, IWL_CSR_INT, 0xFFFFFFFFu);
+    iwl_write32(&d, IWL_CSR_FH_INT_STATUS, 0xFFFFFFFFu);
+    klog("IWL: gen2 post-clear CSR_INT=0x%08x FH_INT=0x%08x\n",
+         iwl_read32(&d, IWL_CSR_INT),
+         iwl_read32(&d, IWL_CSR_FH_INT_STATUS));
+
+    if (iwl_tx_send_smem_cfg(&d) != 0) {
+        klog("IWL: gen2 SHARED_MEM_CFG enqueue failed\n");
+        return;
+    }
+    if (iwl_rx_wait_smem(&d, 1000) == 0)
+        klog("IWL: gen2 SHARED_MEM_CFG path OK\n");
+    else
+        klog("IWL: gen2 SHARED_MEM_CFG no response; continuing TX_ANT\n");
+
+#if IWL_GEN2_SEND_SF
+    if (iwl_tx_send_sf_cfg(&d) != 0) {
+        klog("IWL: gen2 SF_CFG enqueue failed\n");
+        return;
+    }
+    klog("IWL: gen2 SF_CFG queued (async, no response expected)\n");
+#else
+    klog("IWL: gen2 SF_CFG skipped for TX_ANT isolation\n");
+#endif
+
+    if (iwl_tx_send_tx_ant(&d, 3u) != 0) {
+        klog("IWL: gen2 TX_ANT enqueue failed\n");
+        return;
+    }
+    if (iwl_rx_wait_tx_ant(&d, 1000) == 0)
+        klog("IWL: gen2 TX path complete (queue -> doorbell -> response)\n");
+    else
+        klog("IWL: gen2 TX_ANT no response; device left untouched\n");
 }

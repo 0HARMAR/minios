@@ -97,6 +97,11 @@ int iwl_fw_parse(const struct minios_boot_info *bi, unsigned int tlv_type,
         if ((u64)length > size - offset - 8)
             return IWL_FW_ERR_TLV;
 
+        if (type == IWL_FW_TLV_PHY_SKU && length >= 4) {
+            img->phy_config = get_le32(base + offset + 8);
+            img->has_phy_config = 1;
+        }
+
         if (type == tlv_type) {
             /* The first four bytes are the device destination address. */
             if (length < 4)
