@@ -109,8 +109,9 @@ cmd_queue_addr = 命令队列 DMA
 cmd_queue_size = TFD_QUEUE_CB_SIZE(256) = 5
 ```
 
-当前命令队列仍是 32 KiB 占位块；ALIVE 不需要它，但下一步发
-`REPLY_ALIVE`/scan 前必须换成真正的 TFD 队列。
+当前命令队列已是真实的 64 KiB TFD 队列（256 × 256 B），
+context-info 指向它；但还没有发送 host command。下一步先发一条
+最小命令并等待响应，再进入 scan。
 
 ### 3.3 RFH 与 ALIVE
 
@@ -129,19 +130,25 @@ cmd_queue_size = TFD_QUEUE_CB_SIZE(256) = 5
 
 ## 4. 下一步：固件命令通路
 
-### 4.1 真正的命令队列
+### 4.1 命令队列与第一条 host command
 
-需要把 context-info 里的占位 `cmd_queue_addr` 换成真实队列：
+已分配真实 TFD 队列：
 
-- TFD 队列 256 项，长 TFD 格式；
-- 队列 DMA 地址、读写指针、`TFD_QUEUE_CB_SIZE=5`；
-- 发送第一条 `REPLY_ALIVE`。
+- 256 项 × 256 B = 64 KiB，256 字节对齐；
+- context-info `cmd_queue_addr` 指向 TFD 基址，`cmd_queue_size=5`；
+- 队列为空，尚未 ring doorbell。
+
+下一步：
+
+- 分配命令缓冲，填 TFD 的 TB0；
+- 写 `HBUS_TARG_WRPTR`；
+- 等待固件响应，确认命令通路。
 
 验收：
 
 ```text
-IWL: command queue ready
-IWL: REPLY_ALIVE sent
+IWL: gen2 TX TFD queue ready ...
+IWL: command queued
 IWL: command response received
 ```
 
@@ -186,7 +193,8 @@ IWL: command response received
 2. **RFH 提前配置**：会在 ALIVE 前破坏固件初始化；当前已移除。
 3. **ALIVE 包不前进**：通常是 ALIVE 中断后没有 restock/WPTR；当前已修。
 4. **warm reset 丢 Wi-Fi**：内核不自动 warm reset；失败即 halt，冷启动恢复。
-5. **命令队列占位**：ALIVE 能过不代表命令通路可用；下一步必须实现真队列。
+5. **命令队列尚未使用**：TFD 队列已分配，但还没有发 host command；
+   ALIVE 能过不代表命令通路可用。
 
 ---
 

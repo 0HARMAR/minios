@@ -16,6 +16,7 @@
 #include "iwl_ctxt.h"
 #include "iwl_fw.h"
 #include "iwl_rx.h"
+#include "iwl_tx.h"
 #include "iwl_trans.h"
 #include "bootinfo.h"
 #include "dma.h"
@@ -28,8 +29,6 @@
 #define IWL_GEN2_PRPH_MASK         0x000FFFFFu
 #define IWL_GEN2_PRPH_READ_CMD     (3u << 24)
 
-#define IWL_GEN2_TXQ_BYTES         0x8000u
-#define IWL_GEN2_TXQ_ALIGN         256u
 #define IWL_GEN2_CTXT_ALIGN        64u
 #define IWL_GEN2_CTXT_DWS          4u
 
@@ -242,27 +241,21 @@ void iwl_gen2_probe(const struct minios_boot_info *bi)
     ctxt->used_rbd_addr = used_rbd;
     ctxt->status_wr_ptr = status;
 
+    if (iwl_tx_prepare(&d) != 0) {
+        klog("IWL: gen2 command queue prepare failed\n");
+        return;
+    }
+    if (iwl_tx_dma(&d, &txq_phys) != 0) {
+        klog("IWL: gen2 command queue DMA address unavailable\n");
+        return;
+    }
+
     ctxt->cmd_queue_addr = txq_phys;
     ctxt->cmd_queue_size = IWL_GEN2_TXQ_CB_EXP;
 
     if (iwl_gen2_copy_image(&img, ctxt) != 0) {
         klog("IWL: gen2 firmware DRAM copy failed\n");
         return;
-    }
-
-    /*
-     * The command queue is not used before ALIVE.  Give the firmware a
-     * valid, zeroed DMA block so the context-info pointer is never NULL.
-     */
-    {
-        void *txq = dma_alloc(IWL_GEN2_TXQ_BYTES, IWL_GEN2_TXQ_ALIGN,
-                              &txq_phys);
-        if (txq == (void *)0) {
-            klog("IWL: gen2 command queue allocation failed\n");
-            return;
-        }
-        memset(txq, 0, IWL_GEN2_TXQ_BYTES);
-        ctxt->cmd_queue_addr = txq_phys;
     }
 
     dma_barrier();

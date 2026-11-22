@@ -14,7 +14,7 @@
 - 通过 context-info 把固件放进 DRAM、启动 CPU；
 - 从 RFH queue 0 收到 `REPLY_ALIVE`，状态 `0xcafe`。
 
-**尚未实现**：命令队列/固件命令、扫描、认证、802.11 数据面、IP/DHCP。
+**尚未实现**：固件 host command（命令队列已分配）、扫描、认证、802.11 数据面、IP/DHCP。
 
 ---
 
@@ -206,7 +206,7 @@ ALIVE 中断到来后，主机要推进 `RFH_Q0_FRBDCB_WIDX_TRG`（MMIO `0x1c80`
 
 ## 7. 下一步
 
-1. 实现真正的 TX 命令队列，替换 context-info 里的占位队列；
+1. 发送第一条 host command，验证 TFD 队列和固件响应；
 2. 发送 `REPLY_ALIVE`，确认固件命令通路；
 3. 读取固件能力/配置，发 scan 命令；
 4. 再进入认证、802.11 数据面和 IP。
