@@ -47,6 +47,8 @@ INCLUDES=(
     -I"$HERE/kernel/arch" -I"$HERE/kernel/bus"
     -I"$HERE/kernel/lib" -I"$HERE/kernel/mm" -I"$HERE/kernel/acpi"
     -I"$HERE/kernel/selftest"
+    -I"$HERE/kernel/drivers/iwl" -I"$HERE/kernel/drivers/iwl/include"
+    -I"$HERE/kernel/drivers/iwl/fw_api"
 )
 
 mkdir -p "$BUILD"
@@ -98,6 +100,14 @@ compile_kernel "$HERE/kernel/mm/page.c" "$BUILD/page.o"
 compile_kernel "$HERE/kernel/mm/dma.c" "$BUILD/dma.o"
 compile_kernel "$HERE/kernel/selftest/mem_selftest.c" "$BUILD/mem_selftest.o"
 compile_kernel "$HERE/kernel/acpi/acpi.c" "$BUILD/acpi.o"
+compile_kernel "$HERE/kernel/drivers/iwl/iwl_cfg.c" "$BUILD/iwl_cfg.o"
+compile_kernel "$HERE/kernel/drivers/iwl/iwl_fw.c" "$BUILD/iwl_fw.o"
+compile_kernel "$HERE/kernel/drivers/iwl/iwl_ctxt.c" "$BUILD/iwl_ctxt.o"
+compile_kernel "$HERE/kernel/drivers/iwl/iwl_rx.c" "$BUILD/iwl_rx.o"
+compile_kernel "$HERE/kernel/drivers/iwl/iwl_tx.c" "$BUILD/iwl_tx.o"
+compile_kernel "$HERE/kernel/drivers/iwl/iwl_pci.c" "$BUILD/iwl_pci.o"
+compile_kernel "$HERE/kernel/drivers/iwl/iwl_cmd.c" "$BUILD/iwl_cmd.o"
+compile_kernel "$HERE/kernel/drivers/iwl/iwl_probe.c" "$BUILD/iwl_probe.o"
 
 echo "[6/7] linking KERNEL.ELF"
 # The flat-binary kernel has a single RWX load segment by design; there is no
@@ -111,6 +121,9 @@ echo "[6/7] linking KERNEL.ELF"
     "$BUILD/irq_probe.o" \
     "$BUILD/page.o" "$BUILD/dma.o" "$BUILD/mem_selftest.o" \
     "$BUILD/acpi.o" \
+    "$BUILD/iwl_cfg.o" "$BUILD/iwl_fw.o" "$BUILD/iwl_ctxt.o" \
+    "$BUILD/iwl_rx.o" "$BUILD/iwl_tx.o" "$BUILD/iwl_pci.o" "$BUILD/iwl_cmd.o" \
+    "$BUILD/iwl_probe.o" \
     "$BUILD/format.o" "$BUILD/string.o" "$BUILD/serial.o"
 
 echo "[7/7] creating KERNEL.BIN"

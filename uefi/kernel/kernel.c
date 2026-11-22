@@ -18,6 +18,7 @@
 #include "irq_probe.h"
 #include "mem_selftest.h"
 #include "acpi.h"
+#include "iwl_drv.h"
 
 typedef unsigned char u8;
 typedef unsigned int u32;
@@ -437,6 +438,15 @@ void kernel_main(struct minios_boot_info *bi)
     mem_selftest(bi);
 
     klog("\n[ page/DMA allocator done ]\n");
+
+    klog("\n--- iwlwifi (Qu C0) probe ---\n");
+    if (bi->fw_size != 0 && bi->fw_base != 0)
+        iwl_probe((const u8 *)(unsigned long)bi->fw_base,
+                  (u32)bi->fw_size);
+    else
+        klog("IWL: no WIFI9.UC firmware blob; PCI probe only\n");
+    klog("\n[ iwl probe done ]\n");
+
     klog("\n--- ACPI table probe ---\n");
     acpi_probe(bi);
 
