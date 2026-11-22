@@ -63,5 +63,6 @@ uefi/kernel/selftest/ MMIO, IRQ/MSI-X, allocator self-tests
 uefi/kernel/kernel.c  platform probe sequence
 ```
 
-`PORT_IWLWIFI.md` and `PLAN_INTEL9560.md` are historical planning notes; they
-are not part of the current kernel build.
+`DEVICE_INTEL9560.md` records the target hardware/firmware baseline.
+`PORT_IWLWIFI.md` and `PLAN_INTEL9560.md` are historical notes from the removed
+hand-written driver and are not part of the current kernel build.
