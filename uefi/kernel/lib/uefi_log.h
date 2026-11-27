@@ -9,5 +9,7 @@
  * Best effort: failures are logged and never halt the probe.
  */
 void uefi_log_save(const struct minios_boot_info *bi);
+void minios_log_set_boot_info(const struct minios_boot_info *bi);
+void minios_log_flush(void);
 
 #endif /* MINIOS_UEFI_LOG_H */

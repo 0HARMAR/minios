@@ -27,7 +27,7 @@
 #include "commands.h"
 #include "system.h"
 
-#define IWL_CMD_BUF_SIZE     512
+#define IWL_CMD_BUF_SIZE     4096
 #define IWL_FIRST_TB_SIZE    20
 #define IWL_FIRST_TB_ALIGN   64
 #define IWL_CMD_TIMEOUT_MS   2000

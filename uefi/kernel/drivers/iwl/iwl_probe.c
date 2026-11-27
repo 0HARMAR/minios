@@ -301,11 +301,13 @@ static int iwl_unified_init(void)
     iwl.mac_sku_flags = le32_to_cpu(p->mac_sku_flags);
     iwl.tx_chains = le32_to_cpu(p->tx_chains);
     iwl.rx_chains = le32_to_cpu(p->rx_chains);
+    if (rlen >= 24)
+        iwl.nvm_lar = le32_to_cpup((const __le32 *)(resp + 20));
 
     klog("IWL: NVM flags=0x%08x ver=0x%04x addrs=%u sku=0x%08x "
-         "tx=0x%x rx=0x%x\n",
+         "tx=0x%x rx=0x%x lar=%u\n",
          iwl.nvm_flags, iwl.nvm_version, p->n_hw_addrs,
-         iwl.mac_sku_flags, iwl.tx_chains, iwl.rx_chains);
+         iwl.mac_sku_flags, iwl.tx_chains, iwl.rx_chains, iwl.nvm_lar);
 
     iwl_read_mac_from_csr();
     return 0;
@@ -341,5 +343,8 @@ int iwl_probe(const u8 *fw, u32 fw_size)
     if (iwl_start_fw())
         return -1;
 
-    return iwl_unified_init();
+    if (iwl_unified_init())
+        return -1;
+
+    return iwl_scan_run();
 }

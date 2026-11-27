@@ -31,6 +31,9 @@ typedef _Bool bool;
 #define false 0
 #endif
 
+typedef signed char __s8;
+typedef signed short __s16;
+typedef signed int __s32;
 typedef u16 __le16;
 typedef u32 __le32;
 typedef u64 __le64;
@@ -69,6 +72,9 @@ typedef u32 __be32;
 #define upper_32_bits(n) ((u32)(((n) >> 16) >> 16))
 
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
+#define offsetof(type, member) __builtin_offsetof(type, member)
+#define ETH_ALEN 6
+#define IEEE80211_MAX_SSID_LEN 32
 #define ALIGN(x, a)   (((x) + (a) - 1) & ~((a) - 1))
 #define DIV_ROUND_UP(n, d) (((n) + (d) - 1) / (d))
 #define round_down(x, y) ((x) & ~((y) - 1))

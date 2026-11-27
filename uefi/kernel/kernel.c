@@ -29,7 +29,7 @@ typedef unsigned long long u64;
 #define FONT_GAP 2u
 #define EFER_MSR 0xC0000080ULL
 
-#define KLOG_BUF_SIZE 16384UL
+#define KLOG_BUF_SIZE 65536UL
 
 static struct minios_boot_info *g_bi;
 static char g_logbuf[KLOG_BUF_SIZE];
@@ -310,6 +310,14 @@ static int fb_init(void)
 /* ------------------------------------------------------------------ */
 /* logging                                                             */
 /* ------------------------------------------------------------------ */
+/*
+ * Bring-up switch: persist every log line to the UEFI variable instead of only
+ * at explicit flush points.  A crash inside firmware parsing then still leaves
+ * the last lines in NVRAM.  Each flush rewrites the whole buffer, so this is
+ * slow (hundreds of NVRAM writes per boot) - keep it on while debugging.
+ */
+int klog_flush_each = 1;
+
 void klog(const char *fmt, ...)
 {
     char buf[512];
@@ -328,6 +336,14 @@ void klog(const char *fmt, ...)
     if (g_fb != (u8 *)0) {
         fb_puts(buf);
         __asm__ volatile("sfence" ::: "memory");
+    }
+
+    if (klog_flush_each) {
+        extern int uefi_log_in_flush;
+        extern void minios_log_flush(void);
+
+        if (!uefi_log_in_flush)
+            minios_log_flush();
     }
 }
 
@@ -367,6 +383,7 @@ void kernel_main(struct minios_boot_info *bi)
     }
 
     g_bi = bi;
+    minios_log_set_boot_info(bi);
     (void)fb_init();   /* if it fails, output is serial-only */
 
     efer = read_msr((u32)EFER_MSR);
@@ -440,11 +457,22 @@ void kernel_main(struct minios_boot_info *bi)
     klog("\n[ page/DMA allocator done ]\n");
 
     klog("\n--- iwlwifi (Qu C0) probe ---\n");
+#if defined(IWL_STACK)
+    {
+        extern void minios_log_flush(void);
+        extern void wifi_stack_probe(const unsigned char *, unsigned int);
+        minios_log_flush();
+        wifi_stack_probe((const unsigned char *)(unsigned long)bi->fw_base,
+                         (unsigned int)bi->fw_size);
+        minios_log_flush();
+    }
+#else
     if (bi->fw_size != 0 && bi->fw_base != 0)
         iwl_probe((const u8 *)(unsigned long)bi->fw_base,
                   (u32)bi->fw_size);
     else
         klog("IWL: no WIFI9.UC firmware blob; PCI probe only\n");
+#endif
     klog("\n[ iwl probe done ]\n");
 
     klog("\n--- ACPI table probe ---\n");

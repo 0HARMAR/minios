@@ -19,7 +19,7 @@
 
 #define IWL_INVALID_WR_PTR_CMD 0x6
 #define IWL_DEBUG_GROUP        0xf
-#define IWL_CMD_BUF_SIZE       512
+#define IWL_CMD_BUF_SIZE       4096
 #define IWL_FIRST_TB_SIZE      20
 #define IWL_FIRST_TB_ALIGN     64
 

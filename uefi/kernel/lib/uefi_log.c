@@ -102,7 +102,43 @@ static int runtime_below_4gib(const struct minios_boot_info *bi)
     return 1;
 }
 
+#define EFI_VARIABLE_APPEND_WRITE 0x40u
+#define MAX_LOG_BYTES   30000UL
+#define MAX_REWRITE_BYTES 15000UL
+
+static unsigned long g_flushed;   /* bytes already present in the variable */
+static int g_append_ok = 1;       /* firmware honours APPEND_WRITE */
+static int g_log_started;
+
+static const struct minios_boot_info *g_boot_info;
+
+void minios_log_set_boot_info(const struct minios_boot_info *bi)
+{
+    g_boot_info = bi;
+}
+
+void minios_log_flush(void)
+{
+    if (g_boot_info)
+        uefi_log_save(g_boot_info);
+}
+
+int uefi_log_in_flush;
+
+static void uefi_log_save_locked(const struct minios_boot_info *bi);
+
 void uefi_log_save(const struct minios_boot_info *bi)
+{
+    /*
+     * klog() now flushes every line; the status line printed at the end of the
+     * save path must not re-enter the save path.
+     */
+    uefi_log_in_flush = 1;
+    uefi_log_save_locked(bi);
+    uefi_log_in_flush = 0;
+}
+
+static void uefi_log_save_locked(const struct minios_boot_info *bi)
 {
     static char16 var_name[] = {
         'M', 'i', 'n', 'i', 'O', 'S', 'L', 'o', 'g', 0
@@ -140,14 +176,54 @@ void uefi_log_save(const struct minios_boot_info *bi)
     }
 
     data = klog_data(&len);
-    if (len > 16000)
-        len = 16000;
+    if (len > MAX_LOG_BYTES)
+        len = MAX_LOG_BYTES;
 
-    status = rt->set_variable(var_name, &guid, EFI_VARIABLE_ATTRS,
-                              (u64)len, (void *)data);
-    /* Remove the historical MiniOSM0Log variable once the new name works. */
-    if (status == 0)
+    /*
+     * One variable per boot: delete it on the first flush so appends start
+     * from a clean slate instead of growing the previous boot's log.
+     * The historical MiniOSM0Log name is dropped at the same time.
+     */
+    if (!g_log_started) {
         (void)rt->set_variable(old_name, &guid, EFI_VARIABLE_ATTRS, 0, (void *)0);
-    klog("UEFI log: SetVariable status=0x%llx len=%u\n",
-         (unsigned long long)status, (unsigned)len);
+        (void)rt->set_variable(var_name, &guid, EFI_VARIABLE_ATTRS, 0, (void *)0);
+        g_log_started = 1;
+        g_flushed = 0;
+    }
+
+    status = 0;
+    if (len > g_flushed) {
+        /*
+         * EFI_VARIABLE_APPEND_WRITE turns every flush into a small append of
+         * just the new bytes instead of a full rewrite of the whole buffer:
+         * with one flush per log line this is the difference between tens of
+         * bytes and 15 KiB of NVRAM traffic per line.
+         */
+        if (g_append_ok) {
+            status = rt->set_variable(
+                var_name, &guid,
+                EFI_VARIABLE_ATTRS | EFI_VARIABLE_APPEND_WRITE,
+                (u64)(len - g_flushed), (void *)(data + g_flushed));
+            if (status == 0)
+                g_flushed = len;
+            else
+                g_append_ok = 0;
+        }
+        if (!g_append_ok) {
+            /* Firmware without append support: rewrite the newest window. */
+            const char *d = data;
+            unsigned long l = len;
+
+            if (l > MAX_REWRITE_BYTES) {
+                d += l - MAX_REWRITE_BYTES;
+                l = MAX_REWRITE_BYTES;
+            }
+            status = rt->set_variable(var_name, &guid, EFI_VARIABLE_ATTRS,
+                                      (u64)l, (void *)d);
+            g_flushed = len;
+        }
+    }
+
+    klog("UEFI log: status=0x%llx len=%u append=%d\n",
+         (unsigned long long)status, (unsigned)len, g_append_ok);
 }

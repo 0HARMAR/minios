@@ -31,6 +31,7 @@
 #define IWL_UCODE_TLV_API_CHANGES_SET  29
 #define IWL_UCODE_TLV_PAGING           32
 #define IWL_UCODE_TLV_FW_VERSION       36
+#define IWL_UCODE_TLV_CMD_VERSIONS     48
 
 #define CPU1_CPU2_SEPARATOR_SECTION    0xFFFFCCCCU
 #define PAGING_SEPARATOR_SECTION       0xAAAABBBBU
@@ -131,6 +132,11 @@ int iwl_fw_parse(const u8 *fw, u32 size)
 
             if (idx < 4)
                 iwl.capa_flags[idx] = le32_to_cpup(v + 1);
+        } else if (type == IWL_UCODE_TLV_CMD_VERSIONS &&
+                   len % sizeof(struct iwl_fw_cmd_version) == 0) {
+            iwl.cmd_versions = tlv->data;
+            iwl.n_cmd_versions = len / sizeof(struct iwl_fw_cmd_version);
+            klog("IWL: %u command version entries\n", iwl.n_cmd_versions);
         }
 
         if (type == IWL_UCODE_TLV_SEC_RT) {

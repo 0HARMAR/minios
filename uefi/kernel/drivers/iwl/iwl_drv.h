@@ -106,12 +106,15 @@ struct iwl_dev {
     bool has_phy_config;
     u32 api_flags[3];
     u32 capa_flags[4];
+    const u8 *cmd_versions;      /* struct iwl_fw_cmd_version[] */
+    u32 n_cmd_versions;
     u8 mac[6];
     u32 nvm_version;
     u32 nvm_flags;
     u32 mac_sku_flags;
     u32 tx_chains;
     u32 rx_chains;
+    u32 nvm_lar;
     bool init_complete;
 
     struct iwl_rx_ring rx;
@@ -178,10 +181,53 @@ int iwl_tx_alloc(void);
 int iwl_cmd_send_sync(u32 id, const void *payload, u16 len,
                       void *resp, u16 resp_max, u16 *resp_len);
 int iwl_cmd_wait_init_complete(u32 timeout_ms);
+int iwl_scan_run(void);
 
 static inline int iwl_has_api(u32 id)
 {
     return (iwl.api_flags[id / 32] >> (id % 32)) & 1;
+}
+
+static inline int iwl_has_capa(u32 id)
+{
+    return (iwl.capa_flags[id / 32] >> (id % 32)) & 1;
+}
+
+#define IWL_FW_CMD_VER_UNKNOWN 0xff
+
+struct iwl_fw_cmd_version {
+    u8 cmd;
+    u8 group;
+    u8 cmd_ver;
+    u8 notif_ver;
+} __packed;
+
+/*
+ * iwl_fw_lookup_cmd_ver(): a command passed with group 0 (legacy) is looked
+ * up in the LONG_GROUP (1), exactly like Linux fw/img.c.
+ */
+static inline u8 iwl_fw_cmd_ver(u32 cmd_id, u8 def)
+{
+    u8 grp = (u8)((cmd_id >> 8) & 0xff);
+    u8 cmd = (u8)(cmd_id & 0xff);
+    u32 i;
+
+    if (grp == 0)
+        grp = 1;                 /* LONG_GROUP */
+    if (!iwl.cmd_versions || !iwl.n_cmd_versions)
+        return def;
+
+    for (i = 0; i < iwl.n_cmd_versions; i++) {
+        const struct iwl_fw_cmd_version *e =
+            &((const struct iwl_fw_cmd_version *)iwl.cmd_versions)[i];
+
+        if (e->group == grp && e->cmd == cmd) {
+            if (e->cmd_ver == IWL_FW_CMD_VER_UNKNOWN)
+                return def;
+            return e->cmd_ver;
+        }
+    }
+    return def;
 }
 
 /* hardware start (Linux _iwl_trans_pcie_start_hw) */
