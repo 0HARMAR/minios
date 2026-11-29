@@ -103,14 +103,59 @@ static int runtime_below_4gib(const struct minios_boot_info *bi)
 }
 
 #define EFI_VARIABLE_APPEND_WRITE 0x40u
-#define MAX_LOG_BYTES   30000UL
-#define MAX_REWRITE_BYTES 15000UL
+#define MAX_LOG_BYTES   60000UL
+#define MAX_REWRITE_BYTES 30000UL
 
 static unsigned long g_flushed;   /* bytes already present in the variable */
 static int g_append_ok = 1;       /* firmware honours APPEND_WRITE */
 static int g_log_started;
 
 static const struct minios_boot_info *g_boot_info;
+
+/*
+ * EFI variable access for the wireless stack (the vendored iwlwifi UEFI table
+ * reader uses these through struct efi).  Returns the raw EFI status:
+ * 0 = success, 5 = buffer too small (used to size the first read),
+ * 14 = not found, 3 = unsupported.
+ */
+long minios_efi_get_variable(void *name, void *guid, unsigned int *attr,
+                             unsigned long *size, void *data)
+{
+    efi_runtime_services *rt;
+    efi_status status;
+    unsigned int local_attr = 0;
+
+    if (!g_boot_info || g_boot_info->runtime_services == 0 ||
+        g_boot_info->runtime_services >= LOW_4GIB)
+        return 3; /* EFI_UNSUPPORTED */
+
+    rt = (efi_runtime_services *)(unsigned long)g_boot_info->runtime_services;
+    if (rt->hdr.signature != EFI_RUNTIME_SERVICES_SIGNATURE ||
+        rt->get_variable == (efi_get_variable_t)0)
+        return 3;
+
+    status = rt->get_variable((char16 *)name, (efi_guid *)guid,
+                              attr ? attr : &local_attr, size, data);
+    return (long)status;
+}
+
+long minios_efi_set_variable(void *name, void *guid, unsigned int attr,
+                             unsigned long size, void *data)
+{
+    efi_runtime_services *rt;
+
+    if (!g_boot_info || g_boot_info->runtime_services == 0 ||
+        g_boot_info->runtime_services >= LOW_4GIB)
+        return 3;
+
+    rt = (efi_runtime_services *)(unsigned long)g_boot_info->runtime_services;
+    if (rt->hdr.signature != EFI_RUNTIME_SERVICES_SIGNATURE ||
+        rt->set_variable == (efi_set_variable_t)0)
+        return 3;
+
+    return (long)rt->set_variable((char16 *)name, (efi_guid *)guid, attr,
+                                  size, data);
+}
 
 void minios_log_set_boot_info(const struct minios_boot_info *bi)
 {
@@ -124,6 +169,30 @@ void minios_log_flush(void)
 }
 
 int uefi_log_in_flush;
+
+/*
+ * Return to whatever the firmware boots next.  Used by the bring-up image so a
+ * test boot always comes back to the installed OS by itself (the UEFI one-shot
+ * boot option pointed at this stick), which makes the whole test loop
+ * unattended.  ResetSystem is the documented way; the 0xCF9 PCH reset is the
+ * fallback if runtime services are not usable.
+ */
+void minios_uefi_reboot(const struct minios_boot_info *bi)
+{
+    efi_runtime_services *rt;
+
+    if (bi && bi->runtime_services != 0 && bi->runtime_services < LOW_4GIB) {
+        rt = (efi_runtime_services *)(unsigned long)bi->runtime_services;
+        if (rt->hdr.signature == EFI_RUNTIME_SERVICES_SIGNATURE &&
+            rt->reset_system)
+            rt->reset_system(EFI_RESET_WARM, 0, 0, 0);
+    }
+
+    __asm__ volatile("outb %0, %1" : : "a"((unsigned char)0x02), "Nd"((unsigned short)0xCF9));
+    __asm__ volatile("outb %0, %1" : : "a"((unsigned char)0x06), "Nd"((unsigned short)0xCF9));
+    for (;;)
+        __asm__ volatile("cli; hlt");
+}
 
 static void uefi_log_save_locked(const struct minios_boot_info *bi);
 

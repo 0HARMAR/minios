@@ -36,6 +36,62 @@ static struct idt_ptr g_idtp;
 
 volatile unsigned long long g_irq_counts[256];
 
+/*
+ * Linux compiles BUG() and WARN() to `ud2` (asm-generic/bug.h) and records
+ * every site in __bug_table, so a handler can tell a warning from a real bug.
+ * WARN entries carry BUGFLAG_WARNING; Linux prints the message (already done
+ * by __warn_printk before the ud2) and resumes after the instruction, which
+ * is how the driver survives its own debug checks.  A plain BUG() has no such
+ * flag and still stops the kernel here.
+ *
+ * Entry layout (CONFIG_GENERIC_BUG_RELATIVE_POINTERS &&
+ * CONFIG_DEBUG_BUGVERBOSE): {s32 bug_addr_disp; s32 file_disp; u16 line;
+ * u16 flags}, both displacements relative to the entry itself.
+ */
+struct bug_entry {
+    int bug_addr_disp;
+    int file_disp;
+    unsigned short line;
+    unsigned short flags;
+};
+
+#define BUGFLAG_WARNING  (1 << 0)
+#define BUGFLAG_ONCE     (1 << 1)
+
+extern const struct bug_entry __bug_table_start[], __bug_table_end[];
+
+static const struct bug_entry *bug_table_lookup(u64 addr)
+{
+    const struct bug_entry *e;
+
+    for (e = __bug_table_start; e < __bug_table_end; e++) {
+        u64 site = (u64)(unsigned long)&e->bug_addr_disp +
+                   (u64)(long)e->bug_addr_disp;
+
+        if (site == addr)
+            return e;
+    }
+    return (const struct bug_entry *)0;
+}
+
+/* Returns 1 when the ud2 at f->rip is a WARN and execution may continue. */
+static int warn_resume(struct isr_frame *f)
+{
+    const struct bug_entry *e;
+
+    if (*(const u16 *)(unsigned long)f->rip != 0x0B0Fu)
+        return 0;
+    e = bug_table_lookup(f->rip);
+    if (e == (const struct bug_entry *)0 || (e->flags & BUGFLAG_WARNING) == 0)
+        return 0;
+
+    klog("WARN%s at %s:%u rip=0x%llx, continuing\n",
+         (e->flags & BUGFLAG_ONCE) ? "_ONCE" : "",
+         (const char *)&e->file_disp + (long)e->file_disp, e->line, f->rip);
+    f->rip += 2;              /* ud2 is two bytes; resume after it */
+    return 1;
+}
+
 static void exception_halt(const struct isr_frame *f, u32 vector)
 {
     klog("\nEXC vector=%u error=0x%llx rip=0x%llx cs=0x%llx "
@@ -47,6 +103,27 @@ static void exception_halt(const struct isr_frame *f, u32 vector)
         __asm__ volatile("mov %%cr2, %0" : "=r"(cr2));
         klog("EXC page fault CR2=0x%llx\n", cr2);
     }
+    {
+        unsigned long long *sp = (unsigned long long *)(unsigned long)f->rsp;
+        int i;
+
+        /* Kernel text lives at 0x100000; scan the interrupted stack for
+         * return addresses so the crash call chain can be symbolized. */
+        for (i = 0; i < 48; i++) {
+            unsigned long long v = sp[i];
+
+            if (v >= 0x100000ULL && v < 0x2000000ULL)
+                klog("EXC s[%d]=0x%llx\n", i, v);
+        }
+    }
+    {
+        extern void minios_log_flush(void);
+
+        minios_log_flush();
+    }
+    /* Return to the next boot option so an unattended test round recovers. */
+    __asm__ volatile("outb %0, %1" :: "a"((unsigned char)0x02), "Nd"((unsigned short)0xCF9));
+    __asm__ volatile("outb %0, %1" :: "a"((unsigned char)0x06), "Nd"((unsigned short)0xCF9));
     for (;;)
         __asm__ volatile("cli; hlt");
 }
@@ -80,13 +157,22 @@ void isr_dispatch(struct isr_frame *f)
 {
     u32 vector = (u32)(f->vector & 0xFFu);
 
-    if (vector < 32)
+    if (vector < 32) {
+        if (vector == 6 && warn_resume(f))
+            return;
         exception_halt(f, vector);
+    }
 
     if (vector == 0xFF)
         return; /* APIC spurious; no EOI */
 
     g_irq_counts[vector]++;
+
+    if (vector == 0x30) {
+        extern void minios_watchdog_tick(void);
+
+        minios_watchdog_tick();
+    }
 
     /* Software int $0x51 is used as an IDT self-test; it is not an APIC IRQ. */
     if (vector == 0x51)

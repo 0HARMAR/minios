@@ -316,7 +316,13 @@ static int fb_init(void)
  * the last lines in NVRAM.  Each flush rewrites the whole buffer, so this is
  * slow (hundreds of NVRAM writes per boot) - keep it on while debugging.
  */
-int klog_flush_each = 1;
+/*
+ * Off: every klog() used to rewrite the whole UEFI variable, which cost
+ * hundreds of NVRAM writes per boot and made a test round minutes long.  The
+ * explicit flush points (probe, scan, before reboot) are enough; a crash in
+ * between only loses the very last lines.
+ */
+int klog_flush_each = 0;
 
 void klog(const char *fmt, ...)
 {
@@ -461,10 +467,22 @@ void kernel_main(struct minios_boot_info *bi)
     {
         extern void minios_log_flush(void);
         extern void wifi_stack_probe(const unsigned char *, unsigned int);
+        extern void minios_watchdog_enable(void);
+        extern void minios_watchdog_set_deadline_ms(unsigned long);
+
+        minios_watchdog_enable();
+        minios_watchdog_set_deadline_ms(150000);
         minios_log_flush();
         wifi_stack_probe((const unsigned char *)(unsigned long)bi->fw_base,
                          (unsigned int)bi->fw_size);
         minios_log_flush();
+        {
+            extern void minios_uefi_reboot(const struct minios_boot_info *bi);
+
+            klog("kernel: rebooting back to the next boot option\n");
+            minios_log_flush();
+            minios_uefi_reboot(bi);
+        }
     }
 #else
     if (bi->fw_size != 0 && bi->fw_base != 0)
