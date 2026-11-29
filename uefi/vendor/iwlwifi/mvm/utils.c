@@ -36,6 +36,10 @@ int iwl_mvm_send_cmd(struct iwl_mvm *mvm, struct iwl_host_cmd *cmd)
 		lockdep_assert_held(&mvm->mutex);
 
 	ret = iwl_trans_send_cmd(mvm->trans, cmd);
+	{
+		extern void klog(const char *fmt, ...);
+		klog("CMD %04x ret=%d\n", (unsigned)cmd->id, ret);
+	}
 
 	/*
 	 * If the caller wants the SKB, then don't hide any problems, the
@@ -424,6 +428,11 @@ int iwl_mvm_request_statistics(struct iwl_mvm *mvm, bool clear)
 
 	struct iwl_host_cmd cmd = {
 		.id = STATISTICS_CMD,
+		/* Statistics are fire-and-forget: sent without waiting for a
+		 * reply so it can never leave STATUS_SYNC_HCMD_ACTIVE set (which
+		 * then makes every following command fail with "a command is
+		 * already active"). */
+		.flags = CMD_ASYNC,
 		.len[0] = sizeof(scmd),
 		.data[0] = &scmd,
 	};

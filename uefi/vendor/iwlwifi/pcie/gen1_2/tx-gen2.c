@@ -711,12 +711,38 @@ static void iwl_txq_inc_wr_ptr(struct iwl_trans *trans, struct iwl_txq *txq)
 	 * if not in power-save mode, uCode will never sleep when we're
 	 * trying to tx (during RFKILL, we're not trying to tx).
 	 */
-	iwl_write32(trans, HBUS_TARG_WRPTR, txq->write_ptr | (txq->id << 16));
+	/* Request MAC access first: when the MAC clock is gated the doorbell
+	 * write is dropped (same handshake gen1's iwl_pcie_txq_kick does).
+	 * Raw accesses here - iwl_set_bit() would take reg_lock, which the
+	 * command-queue caller already holds.
+	 */
+	{
+		u32 gp = iwl_read32(trans, CSR_GP_CNTRL);
+
+		iwl_write32(trans, CSR_GP_CNTRL,
+			    gp | CSR_GP_CNTRL_REG_FLAG_MAC_ACCESS_REQ);
+		iwl_write32(trans, HBUS_TARG_WRPTR,
+			    txq->write_ptr | (txq->id << 16));
+		iwl_write32(trans, CSR_GP_CNTRL,
+			    gp & ~CSR_GP_CNTRL_REG_FLAG_MAC_ACCESS_REQ);
+	}
 }
 
 int iwl_txq_gen2_tx(struct iwl_trans *trans, struct sk_buff *skb,
 		    struct iwl_device_tx_cmd *dev_cmd, int txq_id)
 {
+	{
+		extern void klog(const char *fmt, ...);
+		static int txl;
+
+		if (txl < 20) {
+			txl++;
+			klog("TXQ_GEN2: q=%d len=%u fc=0x%04x\n", txq_id,
+			     skb->len,
+			     ((struct ieee80211_hdr *)skb->data)->frame_control);
+		}
+	}
+
 	struct iwl_trans_pcie *trans_pcie = IWL_TRANS_GET_PCIE_TRANS(trans);
 	struct iwl_cmd_meta *out_meta;
 	struct iwl_txq *txq = trans_pcie->txqs.txq[txq_id];
@@ -772,6 +798,38 @@ int iwl_txq_gen2_tx(struct iwl_trans *trans, struct sk_buff *skb,
 	memset(out_meta, 0, sizeof(*out_meta));
 
 	tfd = iwl_txq_gen2_build_tfd(trans, txq, dev_cmd, skb, out_meta);
+	{
+		extern void klog(const char *fmt, ...);
+		static int tfd_logs;
+
+		if (tfd_logs < 6) {
+			struct iwl_tfh_tfd *t = tfd;
+			u16 ntbs = t ? le16_to_cpu(t->num_tbs) : 0;
+
+			tfd_logs++;
+			klog("TXQ_TFD: q=%d id=%d idx=%d tfd=0x%llx ring=0x%llx ntbs=%d tb0=0x%x tb1=0x%x\n",
+			     txq_id, txq->id, idx,
+			     (unsigned long long)(unsigned long)t,
+			     (unsigned long long)txq->dma_addr,
+			     (int)ntbs,
+			     ntbs > 0 ? (unsigned int)le64_to_cpu(t->tbs[0].addr) : 0,
+			     ntbs > 1 ? (unsigned int)le64_to_cpu(t->tbs[1].addr) : 0);
+			{
+				struct iwl_tx_cmd_v9 *c = (void *)dev_cmd->payload;
+
+				klog("TXCMD: len=%u flags=0x%x rate=0x%x offl=0x%x\n",
+				     le16_to_cpu(c->len), le32_to_cpu(c->flags),
+				     le32_to_cpu(c->rate_n_flags),
+				     le16_to_cpu(c->offload_assist));
+			}
+			if (ntbs >= 3)
+				klog("TXQ_TFD3: len0=%u len1=%u len2=%u addr2=0x%llx\n",
+				     le16_to_cpu(t->tbs[0].tb_len),
+				     le16_to_cpu(t->tbs[1].tb_len),
+				     le16_to_cpu(t->tbs[2].tb_len),
+				     (unsigned long long)le64_to_cpu(t->tbs[2].addr));
+		}
+	}
 	if (!tfd) {
 		spin_unlock(&txq->lock);
 		return -1;
@@ -800,6 +858,23 @@ int iwl_txq_gen2_tx(struct iwl_trans *trans, struct sk_buff *skb,
 	/* Tell device the write index *just past* this latest filled TFD */
 	txq->write_ptr = iwl_txq_inc_wrap(trans, txq->write_ptr);
 	iwl_txq_inc_wr_ptr(trans, txq);
+	{
+		extern void klog(const char *fmt, ...);
+		static int dbl_logs;
+
+		if (dbl_logs < 10) {
+			dbl_logs++;
+			klog("TXQ_GEN2_DB: q=%d wr=%d rd=%d used=%d\n",
+			     txq_id, txq->write_ptr, txq->read_ptr,
+			     iwl_txq_space(trans, txq));
+			klog("GP_CNTRL: 0x%08x\n", iwl_read32(trans, CSR_GP_CNTRL));
+			klog("SCD_STATE: q=%d rdptr=0x%x status=0x%x en=0x%x\n",
+			     txq_id,
+			     iwl_read_prph(trans, SCD_QUEUE_RDPTR(txq_id)),
+			     iwl_read_prph(trans, SCD_QUEUE_STATUS_BITS(txq_id)),
+			     iwl_read_prph(trans, SCD_EN_CTRL));
+		}
+	}
 	/*
 	 * At this point the frame is "transmitted" successfully
 	 * and we will get a TX status notification eventually.
@@ -1086,6 +1161,22 @@ int iwl_txq_dyn_alloc(struct iwl_trans *trans, u32 flags, u32 sta_mask,
 		hcmd.id = WIDE_ID(DATA_PATH_GROUP, SCD_QUEUE_CONFIG_CMD);
 		hcmd.len[0] = sizeof(cmd.new);
 		hcmd.data[0] = &cmd.new;
+		{
+			extern void klog(const char *fmt, ...);
+			static int scd_logs;
+
+			if (scd_logs < 6) {
+				scd_logs++;
+				klog("SCD_CFG: size=%d tfdq=0x%llx bc=0x%llx cbsz=0x%x flags=0x%x sta_mask=0x%x tid=%d\n",
+				     size,
+				     (unsigned long long)le64_to_cpu(cmd.new.u.add.tfdq_dram_addr),
+				     (unsigned long long)le64_to_cpu(cmd.new.u.add.bc_dram_addr),
+				     le32_to_cpu(cmd.new.u.add.cb_size),
+				     le32_to_cpu(cmd.new.u.add.flags),
+				     le32_to_cpu(cmd.new.u.add.sta_mask),
+				     (int)tid);
+			}
+		}
 	} else {
 		ret = -EOPNOTSUPP;
 		goto error;

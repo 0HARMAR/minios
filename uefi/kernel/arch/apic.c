@@ -128,6 +128,8 @@ static void pit_program_10ms(void)
     outb(0x61, (unsigned char)((inb(0x61) & ~0x02u) | 0x01u));
 }
 
+static int g_apic_timer_hz;
+
 static int pit_wait(void)
 {
     u64 i;
@@ -172,7 +174,13 @@ int apic_timer_start(void)
 
     apic_write(APIC_LVT_TIMER, APIC_TIMER_VECTOR | APIC_LVT_PERIODIC);
     apic_write(APIC_TIMER_INITCNT, ticks);
+    g_apic_timer_hz = (hz != 0) ? hz : 100;   /* 10 ms period fallback */
     return hz;
+}
+
+int apic_timer_hz(void)
+{
+    return g_apic_timer_hz;
 }
 
 unsigned long long apic_timer_ticks(void)

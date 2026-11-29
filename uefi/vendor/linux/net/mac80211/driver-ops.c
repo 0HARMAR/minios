@@ -147,6 +147,14 @@ int drv_sta_state(struct ieee80211_local *local,
 		return -EIO;
 
 	trace_drv_sta_state(local, sdata, &sta->sta, old_state, new_state);
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("DRV_STA_STATE: ops=%p sta_state=%p old=%d new=%d\n",
+		     (void *)local->ops,
+		     local->ops ? (void *)(unsigned long)local->ops->sta_state : (void *)0,
+		     (int)old_state, (int)new_state);
+	}
 	if (local->ops->sta_state) {
 		ret = local->ops->sta_state(&local->hw, &sdata->vif, &sta->sta,
 					    old_state, new_state);

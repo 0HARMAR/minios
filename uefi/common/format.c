@@ -1,8 +1,14 @@
 /*
  * format.c - tiny freestanding printf for the loader and the kernel.
  *
- * Supported: %s %c %d %i %u %x %X %p, the 'l' and 'll' length modifiers,
- * a leading zero flag and a decimal field width.  No floating point.
+ * Supported: %s %c %d %i %u %x %X %p, the 'h'/'l'/'ll'/'z'/'t'/'j' length
+ * modifiers, the '-'/'0'/'+'/' '/'#' flags and a decimal field width.
+ * No floating point.
+ *
+ * The flags matter: iwlwifi prints its error-log dump with "%-28s" and
+ * "0x%08X", so a formatter without '-' shows the verbatim "%-28s" instead of
+ * the assert name -- which is exactly how the firmware's assert description
+ * gets lost.
  *
  * Linux extensions that matter for the wireless stack:
  *   %pV  struct va_format indirection.  Every iwlwifi IWL_ERR/IWL_INFO/IWL_WARN
@@ -43,12 +49,13 @@ static void out_hex_byte(struct outbuf *o, unsigned char v)
 }
 
 static void out_uint(struct outbuf *o, unsigned long long value, unsigned base,
-                     int upper, unsigned long width, int zero, int prefix)
+                     int upper, unsigned long width, int zero, int left,
+                     int prefix)
 {
     const char *digits = upper ? "0123456789ABCDEF" : "0123456789abcdef";
     char tmp[32];
     int n = 0;
-    unsigned long total;
+    unsigned long used;
 
     if (value == 0)
         tmp[n++] = '0';
@@ -57,21 +64,25 @@ static void out_uint(struct outbuf *o, unsigned long long value, unsigned base,
         value /= base;
     }
 
-    total = (unsigned long)n + (prefix ? 2u : 0u);
-    if (prefix && zero) {
+    used = (unsigned long)n + (prefix ? 2u : 0u);
+    if (prefix) {
         out_ch(o, '0');
         out_ch(o, upper ? 'X' : 'x');
     }
-    while (total < width) {
-        out_ch(o, zero ? '0' : ' ');
-        total++;
-    }
-    if (prefix && !zero) {
-        out_ch(o, '0');
-        out_ch(o, upper ? 'X' : 'x');
+    if (!left) {
+        while (used < width) {
+            out_ch(o, zero ? '0' : ' ');
+            used++;
+        }
     }
     while (n > 0)
         out_ch(o, tmp[--n]);
+    if (left) {
+        while (used < width) {
+            out_ch(o, ' ');
+            used++;
+        }
+    }
 }
 
 static void fmt_core(struct outbuf *o, const char *fmt, va_list ap)
@@ -79,6 +90,7 @@ static void fmt_core(struct outbuf *o, const char *fmt, va_list ap)
     while (*fmt != '\0') {
         unsigned long width = 0;
         int zero = 0;
+        int left = 0;
         int lng = 0;
         char conv;
 
@@ -92,8 +104,18 @@ static void fmt_core(struct outbuf *o, const char *fmt, va_list ap)
             fmt++;
             continue;
         }
-        if (*fmt == '0') {
-            zero = 1;
+        /* Linux's format strings rely on these flags, e.g. "%-28s" in
+         * iwlwifi's error-log dump; without them the driver's diagnostics
+         * print the format verbatim instead of the value. */
+        for (;;) {
+            if (*fmt == '-')
+                left = 1;
+            else if (*fmt == '0')
+                zero = 1;
+            else if (*fmt == '+' || *fmt == ' ' || *fmt == '#')
+                ; /* accepted, ignored */
+            else
+                break;
             fmt++;
         }
         while (*fmt >= '0' && *fmt <= '9') {
@@ -104,6 +126,15 @@ static void fmt_core(struct outbuf *o, const char *fmt, va_list ap)
             lng++;
             fmt++;
         }
+        if (*fmt == 'z' || *fmt == 't' || *fmt == 'j') {
+            lng = 2;            /* 64-bit on x86-64 */
+            fmt++;
+        } else if (*fmt == 'h') {
+            fmt++;
+            if (*fmt == 'h')
+                fmt++;
+            lng = 0;
+        }
         conv = *fmt;
         if (conv == '\0')
             break;
@@ -112,10 +143,22 @@ static void fmt_core(struct outbuf *o, const char *fmt, va_list ap)
         switch (conv) {
         case 's': {
             const char *s = va_arg(ap, const char *);
+            unsigned long slen = 0;
+            unsigned long pad;
+
             if (s == (const char *)0)
                 s = "(null)";
+            while (s[slen] != '\0')
+                slen++;
+            pad = (slen < width) ? width - slen : 0;
+            if (!left)
+                while (pad-- > 0)
+                    out_ch(o, ' ');
             while (*s != '\0')
                 out_ch(o, *s++);
+            if (left)
+                while (pad-- > 0)
+                    out_ch(o, ' ');
             break;
         }
         case 'c':
@@ -138,7 +181,7 @@ static void fmt_core(struct outbuf *o, const char *fmt, va_list ap)
                      : (unsigned long long)sv;
             if (neg)
                 out_ch(o, '-');
-            out_uint(o, uv, 10, 0, width, zero, 0);
+            out_uint(o, uv, 10, 0, width, zero, left, 0);
             break;
         }
         case 'u':
@@ -153,7 +196,7 @@ static void fmt_core(struct outbuf *o, const char *fmt, va_list ap)
                 uv = va_arg(ap, unsigned long);
             else
                 uv = va_arg(ap, unsigned int);
-            out_uint(o, uv, base, conv == 'X', width, zero, 0);
+            out_uint(o, uv, base, conv == 'X', width, zero, left, 0);
             break;
         }
         case 'p': {
@@ -202,7 +245,7 @@ static void fmt_core(struct outbuf *o, const char *fmt, va_list ap)
                  * the plain pointer is printed. */
                 if (*fmt != '\0')
                     fmt++;
-                out_uint(o, pv, 16, 0, 16, 1, 1);
+                out_uint(o, pv, 16, 0, 16, 1, left, 1);
             }
             break;
         }

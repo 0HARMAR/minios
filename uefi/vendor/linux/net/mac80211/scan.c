@@ -295,6 +295,18 @@ void ieee80211_scan_rx(struct ieee80211_local *local, struct sk_buff *skb)
 	if (skb->len < min_hdr_len)
 		return;
 
+	{
+		extern void klog(const char *fmt, ...);
+		static int scanrx_logs;
+
+		if (scanrx_logs < 6) {
+			scanrx_logs++;
+			klog("SCANRX: fc=0x%04x len=%u freq=%u band=%u\n",
+			     mgmt->frame_control, skb->len, rx_status->freq,
+			     rx_status->band);
+		}
+	}
+
 	if (test_and_clear_bit(SCAN_BEACON_WAIT, &local->scanning)) {
 		/*
 		 * we were passive scanning because of radar/no-IR, but
@@ -307,6 +319,19 @@ void ieee80211_scan_rx(struct ieee80211_local *local, struct sk_buff *skb)
 
 	channel = ieee80211_get_channel_khz(local->hw.wiphy,
 					    ieee80211_rx_status_to_khz(rx_status));
+
+	{
+		extern void klog(const char *fmt, ...);
+		static int chan_logs;
+
+		if (chan_logs < 6) {
+			chan_logs++;
+			klog("SCANRX: lookup freq=%u -> ch=%u flags=0x%x\n",
+			     ieee80211_rx_status_to_khz(rx_status) / 1000,
+			     channel ? channel->center_freq : 0,
+			     channel ? channel->flags : 0xffffffff);
+		}
+	}
 
 	if (!channel || channel->flags & IEEE80211_CHAN_DISABLED)
 		return;
@@ -534,6 +559,19 @@ void ieee80211_scan_completed(struct ieee80211_hw *hw,
 	struct ieee80211_local *local = hw_to_local(hw);
 
 	trace_api_scan_completed(local, info->aborted);
+	{
+		extern int minios_scan_done;
+
+		minios_scan_done = 1;
+	}
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("MACSCAN: completed aborted=%d hw=%d jiffies=%u\n",
+		     (int)info->aborted,
+		     (int)test_bit(SCAN_HW_SCANNING, &local->scanning),
+		     (unsigned)jiffies);
+	}
 
 	set_bit(SCAN_COMPLETED, &local->scanning);
 	if (info->aborted)

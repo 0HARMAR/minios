@@ -1442,6 +1442,22 @@ int cfg80211_connect(struct cfg80211_registered_device *rdev,
 	struct wireless_dev *wdev = dev->ieee80211_ptr;
 	int err;
 
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("CONNECT: len=%u ssid0=%02x%02x%02x%02x%02x%02x auth=%u privacy=%d bssid=%p\n",
+		     connect ? (unsigned)connect->ssid_len : 0,
+		     connect && connect->ssid ? connect->ssid[0] : 0,
+		     connect && connect->ssid ? connect->ssid[1] : 0,
+		     connect && connect->ssid ? connect->ssid[2] : 0,
+		     connect && connect->ssid ? connect->ssid[3] : 0,
+		     connect && connect->ssid ? connect->ssid[4] : 0,
+		     connect && connect->ssid ? connect->ssid[5] : 0,
+		     connect ? connect->auth_type : 0,
+		     connect ? (int)connect->privacy : -1,
+		     connect ? (void *)connect->bssid : (void *)0);
+	}
+
 	lockdep_assert_wiphy(wdev->wiphy);
 
 	/*

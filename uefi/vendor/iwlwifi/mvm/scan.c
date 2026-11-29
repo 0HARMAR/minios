@@ -2703,9 +2703,15 @@ void iwl_mvm_scan_timeout_wk(struct work_struct *work)
 	struct iwl_mvm *mvm = container_of(delayed_work, struct iwl_mvm,
 					   scan_timeout_dwork);
 
-	IWL_ERR(mvm, "regular scan timed out\n");
+	{
+		extern void klog(const char *fmt, ...);
+		extern unsigned long minios_jiffies(void);
 
-	iwl_force_nmi(mvm->trans);
+		klog("SCANTIMEOUT: jiffies=%lu (NMI suppressed for diagnosis)\n",
+		     minios_jiffies());
+	}
+	/* iwl_force_nmi(mvm->trans); -- suppressed: the "Microcode SW error"
+	 * dumps may be our own forced NMI, not a firmware assert. */
 }
 
 static void iwl_mvm_fill_scan_type(struct iwl_mvm *mvm,
@@ -3036,7 +3042,86 @@ static int _iwl_mvm_single_scan_start(struct iwl_mvm *mvm,
 
 	iwl_mvm_scan_6ghz_passive_scan(mvm, &params, vif);
 
+	{
+		extern void klog(const char *fmt, ...);
+		int i;
+
+		klog("SCAN: req n_ch=%d n_ssid=%d type=%u vif=%d uid_max=%d\n",
+		     (int)req->n_channels, (int)req->n_ssids, (unsigned)type,
+		     (int)vif->type, (int)mvm->fw->ucode_capa.n_scan_channels);
+		for (i = 0; i < (int)req->n_channels && i < 14; i++)
+			klog("SCAN: ch%d %u MHz band=%d hw=%d\n", i,
+			     (unsigned)req->channels[i]->center_freq,
+			     (int)req->channels[i]->band,
+			     (int)req->channels[i]->hw_value);
+	}
+
 	uid = iwl_mvm_build_scan_cmd(mvm, vif, &hcmd, &params, type);
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("SCAN: build uid=%d len=%d ver=%d mld=%d\n", uid,
+		     (int)hcmd.len[0],
+		     (int)iwl_fw_lookup_cmd_ver(mvm->fw, SCAN_REQ_UMAC, 0),
+		     (int)mvm->mld_api_is_used);
+		{
+			const u32 *dw = (const u32 *)mvm->scan_cmd;
+			int i;
+
+			klog("SCAN: ptype=%d mtype=%d hbtype=%d nch=%u\n",
+			     (int)params.type, (int)mvm->scan_type,
+			     (int)mvm->hb_scan_type, (unsigned)params.n_channels);
+			for (i = 0; i < 24; i += 4)
+				klog("SCAN: hex%02d %08x %08x %08x %08x\n",
+				     i * 4, (unsigned)le32_to_cpu(dw[i]),
+				     (unsigned)le32_to_cpu(dw[i + 1]),
+				     (unsigned)le32_to_cpu(dw[i + 2]),
+				     (unsigned)le32_to_cpu(dw[i + 3]));
+		}
+		klog("SCAN: vif id=%d type=%d active_links=%04x\n",
+		     (int)iwl_mvm_vif_from_mac80211(vif)->id, (int)vif->type,
+		     (unsigned)(vif->active_links ? vif->active_links : 0));
+		{
+			struct iwl_scan_req_umac_v17 *c17 = mvm->scan_cmd;
+			struct iwl_scan_probe_req *pr = &c17->scan_params.probe_params.preq;
+			u32 cnt = c17->scan_params.channel_params.count;
+			u32 bad = 0, i;
+			u32 off0 = le16_to_cpu(pr->mac_header.offset);
+			u32 len0 = le16_to_cpu(pr->mac_header.len);
+
+			if (cnt > SCAN_MAX_NUM_CHANS_V3)
+				bad |= 1;
+			for (i = 0; i < cnt && i < SCAN_MAX_NUM_CHANS_V3; i++) {
+				struct iwl_scan_channel_cfg_umac *cf =
+					&c17->scan_params.channel_params.channel_config[i];
+				if (cf->channel_num == 0 || cf->channel_num > 196)
+					bad |= 2;
+			}
+			if (len0 != 26 || off0 != 0)
+				bad |= 4;
+			for (i = 0; i < SCAN_NUM_BAND_PROBE_DATA_V_2; i++) {
+				u32 o = le16_to_cpu(pr->band_data[i].offset);
+				u32 l = le16_to_cpu(pr->band_data[i].len);
+				if (o > sizeof(pr->buf) || l > sizeof(pr->buf) - o)
+					bad |= 8;
+			}
+			{
+				u32 o = le16_to_cpu(pr->common_data.offset);
+				u32 l = le16_to_cpu(pr->common_data.len);
+				if (o > sizeof(pr->buf) || l > sizeof(pr->buf) - o)
+					bad |= 16;
+				klog("SCAN: inv n=%u bad=0x%x segs %u+%u %u+%u %u+%u %u+%u %u+%u\n",
+				     cnt, bad, off0, len0,
+				     (unsigned)le16_to_cpu(pr->band_data[0].offset),
+				     (unsigned)le16_to_cpu(pr->band_data[0].len),
+				     (unsigned)le16_to_cpu(pr->band_data[1].offset),
+				     (unsigned)le16_to_cpu(pr->band_data[1].len),
+				     (unsigned)le16_to_cpu(pr->band_data[2].offset),
+				     (unsigned)le16_to_cpu(pr->band_data[2].len),
+				     o, l);
+			}
+		}
+	}
 
 	if (uid < 0)
 		return uid;
@@ -3044,6 +3129,12 @@ static int _iwl_mvm_single_scan_start(struct iwl_mvm *mvm,
 	iwl_mvm_pause_tcm(mvm, false);
 
 	ret = iwl_mvm_send_cmd(mvm, &hcmd);
+	{
+		extern void klog(const char *fmt, ...);
+		extern unsigned long minios_jiffies(void);
+
+		klog("SCAN: cmd sent ret=%d jiffies=%lu\n", ret, minios_jiffies());
+	}
 	if (ret) {
 		/* If the scan failed, it usually means that the FW was unable
 		 * to allocate the time events. Warn on it, but maybe we
@@ -3221,6 +3312,15 @@ void iwl_mvm_rx_umac_scan_complete_notif(struct iwl_mvm *mvm,
 	u32 uid = __le32_to_cpu(notif->uid);
 	bool aborted = (notif->status == IWL_SCAN_OFFLOAD_ABORTED);
 	bool select_links = false;
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("SCANN: uid=%u status=%u ebs=%u iter=%u sched=%u dt=%u aborted=%d\n",
+		     uid, (unsigned)notif->status, (unsigned)notif->ebs_status,
+		     (unsigned)notif->last_iter, (unsigned)notif->last_schedule,
+		     (unsigned)__le32_to_cpu(notif->time_from_last_iter),
+		     (int)aborted);
+	}
 
 	mvm->mei_scan_filter.is_mei_limited_scan = false;
 

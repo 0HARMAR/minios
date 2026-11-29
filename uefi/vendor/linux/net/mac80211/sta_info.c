@@ -891,12 +891,24 @@ static int sta_info_insert_finish(struct sta_info *sta) __acquires(RCU)
 		goto out_cleanup;
 	}
 
+
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("SIF: after get_bss\n");
+	}
 	sinfo = kzalloc(sizeof(struct station_info), GFP_KERNEL);
 	if (!sinfo) {
 		err = -ENOMEM;
 		goto out_cleanup;
 	}
 
+
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("SIF: after sinfo kzalloc\n");
+	}
 	local->num_sta++;
 	local->sta_generation++;
 	smp_mb();
@@ -904,11 +916,29 @@ static int sta_info_insert_finish(struct sta_info *sta) __acquires(RCU)
 	/* simplify things and don't accept BA sessions yet */
 	set_sta_flag(sta, WLAN_STA_BLOCK_BA);
 
+
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("SIF: after num_sta\n");
+	}
 	/* make the station visible */
+
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("SIF: before hash_add\n");
+	}
 	err = sta_info_hash_add(local, sta);
 	if (err)
 		goto out_drop_sta;
 
+
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("SIF: after hash_add\n");
+	}
 	if (sta->sta.valid_links) {
 		err = link_sta_info_hash_add(local, &sta->deflink);
 		if (err) {
@@ -917,6 +947,12 @@ static int sta_info_insert_finish(struct sta_info *sta) __acquires(RCU)
 		}
 	}
 
+
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("SIF: after link hash add\n");
+	}
 	list_add_tail_rcu(&sta->list, &local->sta_list);
 
 	/* update channel context before notifying the driver about state
@@ -928,7 +964,19 @@ static int sta_info_insert_finish(struct sta_info *sta) __acquires(RCU)
 			ieee80211_recalc_p2p_go_ps_allowed(sta->sdata);
 	}
 
+
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("SIF: after list_add\n");
+	}
 	/* notify driver */
+
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("SIF: before drv_state\n");
+	}
 	err = sta_info_insert_drv_state(local, sdata, sta);
 	if (err)
 		goto out_remove;

@@ -196,9 +196,23 @@ static void iwl_pcie_rxq_inc_wr_ptr(struct iwl_trans *trans,
 	else if (trans->mac_cfg->device_family >= IWL_DEVICE_FAMILY_BZ)
 		iwl_write32(trans, HBUS_TARG_WRPTR, rxq->write_actual |
 			    HBUS_TARG_WRPTR_RX_Q(rxq->id));
-	else
-		iwl_write32(trans, RFH_Q_FRBDCB_WIDX_TRG(rxq->id),
-			    rxq->write_actual);
+	else {
+		/* EXPERIMENT: tell the firmware the exact write index instead of
+		 * the multiple-of-8 value, to see whether it honours the pointer. */
+		iwl_write32(trans, RFH_Q_FRBDCB_WIDX_TRG(rxq->id), rxq->write);
+		{
+			extern void klog(const char *fmt, ...);
+			static int wp_logs;
+
+			if (wp_logs < 40) {
+				wp_logs++;
+				klog("RXWPTR: id=%d actual=%u rb_stts=%u rd=%u wr=%u\n",
+				     rxq->id, rxq->write_actual,
+				     iwl_get_closed_rb_stts(trans, rxq),
+				     rxq->read, rxq->write);
+			}
+		}
+	}
 }
 
 static void iwl_pcie_rxq_check_wrptr(struct iwl_trans *trans)
@@ -391,6 +405,16 @@ static struct page *iwl_pcie_rx_alloc_page(struct iwl_trans *trans,
 	/* Alloc a new receive buffer */
 	page = alloc_pages(gfp_mask, trans_pcie->rx_page_order);
 	if (!page) {
+		{
+			extern void klog(const char *fmt, ...);
+			static int pagefail_logs;
+
+			if (pagefail_logs < 10) {
+				pagefail_logs++;
+				klog("RXALLOC: alloc_pages failed order=%u\n",
+				     trans_pcie->rx_page_order);
+			}
+		}
 		if (net_ratelimit())
 			IWL_DEBUG_INFO(trans, "alloc_pages failed, order: %d\n",
 				       trans_pcie->rx_page_order);
@@ -469,6 +493,17 @@ void iwl_pcie_rxq_alloc_rbs(struct iwl_trans *trans, gfp_t priority,
 				     trans_pcie->rx_buf_bytes,
 				     DMA_FROM_DEVICE);
 		if (dma_mapping_error(trans->dev, rxb->page_dma)) {
+			{
+				extern void klog(const char *fmt, ...);
+				static int maperr_logs;
+
+				if (maperr_logs < 5) {
+					maperr_logs++;
+					klog("RXMAP: map error page=%p dma=0x%llx off=%u\n",
+					     (void *)page, (unsigned long long)rxb->page_dma,
+					     offset);
+				}
+			}
 			rxb->page = NULL;
 			spin_lock_bh(&rxq->lock);
 			list_add(&rxb->list, &rxq->rx_used);
@@ -481,6 +516,17 @@ void iwl_pcie_rxq_alloc_rbs(struct iwl_trans *trans, gfp_t priority,
 
 		list_add_tail(&rxb->list, &rxq->rx_free);
 		rxq->free_count++;
+		{
+			extern void klog(const char *fmt, ...);
+			static int allocok_logs;
+
+			if (allocok_logs < 6) {
+				allocok_logs++;
+				klog("RXMAP: ok page=%p dma=0x%llx off=%u free=%d\n",
+				     (void *)page, (unsigned long long)rxb->page_dma,
+				     offset, rxq->free_count);
+			}
+		}
 
 		spin_unlock_bh(&rxq->lock);
 	}
@@ -999,6 +1045,8 @@ void iwl_pcie_rx_init_rxb_lists(struct iwl_rxq *rxq)
 }
 
 static int iwl_pcie_rx_handle(struct iwl_trans *trans, int queue, int budget);
+static int iwl_rx_in_handle;
+static int iwl_rx_nested_seen;
 
 static inline struct iwl_trans_pcie *iwl_netdev_to_trans_pcie(struct net_device *dev)
 {
@@ -1146,6 +1194,14 @@ static int _iwl_pcie_rx_init(struct iwl_trans *trans)
 	/* move the pool to the default queue and allocator ownerships */
 	queue_size = trans->mac_cfg->mq_rx_supported ?
 			trans_pcie->num_rx_bufs - 1 : RX_QUEUE_SIZE;
+
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("RXCFG: cfg_num_rbds=%u num_rx_bufs=%u queue_size=%u num_rxqs=%u\n",
+		     trans->cfg->num_rbds, trans_pcie->num_rx_bufs,
+		     queue_size, trans->info.num_rxqs);
+	}
 	allocator_pool_size = trans->info.num_rxqs *
 		(RX_CLAIM_REQ_ALLOC - RX_POST_REQ_ALLOC);
 	num_alloc = queue_size + allocator_pool_size;
@@ -1269,6 +1325,18 @@ static void iwl_pcie_rx_reuse_rbd(struct iwl_trans *trans,
 	struct iwl_trans_pcie *trans_pcie = IWL_TRANS_GET_PCIE_TRANS(trans);
 	struct iwl_rb_allocator *rba = &trans_pcie->rba;
 
+	{
+		extern void klog(const char *fmt, ...);
+		static int reuse_logs;
+
+		if ((reuse_logs++ & 31) == 0)
+			klog("RXREUSE: used=%d free=%d read=%u write=%u actual=%u pend=%d ready=%d\n",
+			     rxq->used_count, rxq->free_count, rxq->read,
+			     rxq->write, rxq->write_actual,
+			     atomic_read(&rba->req_pending),
+			     atomic_read(&rba->req_ready));
+	}
+
 	/* Move the RBD to the used list, will be moved to allocator in batches
 	 * before claiming or posting a request*/
 	list_add_tail(&rxb->list, &rxq->rx_used);
@@ -1374,6 +1442,18 @@ static void iwl_pcie_rx_handle_rb(struct iwl_trans *trans,
 					reclaim = false;
 					break;
 				}
+			}
+		}
+
+		{
+			extern void klog(const char *fmt, ...);
+			static int rxpkt_logs;
+
+			if (rxpkt_logs < 8) {
+				rxpkt_logs++;
+				klog("RXPKT: q=%u group=%u cmd=0x%02x seq=0x%04x\n",
+				     rxq->id, pkt->hdr.group_id, pkt->hdr.cmd,
+				     le16_to_cpu(pkt->hdr.sequence));
 			}
 		}
 
@@ -1490,6 +1570,13 @@ static struct iwl_rx_mem_buffer *iwl_pcie_get_rxb(struct iwl_trans *trans,
 	return rxb;
 
 out_err:
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("RXBAD: vid=%u used=%d free=%d read=%u write=%u actual=%u qsz=%u\n",
+		     vid, rxq->used_count, rxq->free_count, rxq->read,
+		     rxq->write, rxq->write_actual, rxq->queue_size);
+	}
 	WARN(1, "Invalid rxb from HW %u\n", (u32)vid);
 	iwl_force_nmi(trans);
 	return NULL;
@@ -1505,8 +1592,18 @@ static int iwl_pcie_rx_handle(struct iwl_trans *trans, int queue, int budget)
 	u32 r, i, count = 0, handled = 0;
 	bool emergency = false;
 
-	if (WARN_ON_ONCE(!trans_pcie->rxq || !trans_pcie->rxq[queue].bd))
+	if (iwl_rx_in_handle && !iwl_rx_nested_seen) {
+		extern void klog(const char *fmt, ...);
+
+		iwl_rx_nested_seen = 1;
+		klog("RXRECURSE: nested entry queue=%d budget=%d\n", queue, budget);
+	}
+	iwl_rx_in_handle++;
+
+	if (WARN_ON_ONCE(!trans_pcie->rxq || !trans_pcie->rxq[queue].bd)) {
+		iwl_rx_in_handle--;
 		return budget;
+	}
 
 	rxq = &trans_pcie->rxq[queue];
 
@@ -1624,6 +1721,7 @@ out:
 
 	iwl_pcie_rxq_restock(trans, rxq);
 
+	iwl_rx_in_handle--;
 	return handled;
 }
 
@@ -2032,6 +2130,12 @@ irqreturn_t iwl_pcie_irq_handler(int irq, void *dev_id)
 
 	/* Error detected by uCode */
 	if (inta & CSR_INT_BIT_SW_ERR) {
+		{
+			extern void klog(const char *fmt, ...);
+			extern unsigned long minios_jiffies(void);
+
+			klog("FWERROR: jiffies=%lu SW_ERR cause\n", minios_jiffies());
+		}
 		IWL_ERR(trans, "Microcode SW error detected. "
 			" Restarting 0x%X.\n", inta);
 	{

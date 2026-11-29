@@ -10,6 +10,16 @@ SECTIONS
   . = 0x100000;
   .text   : { *(.text*) }
   .rodata : { *(.rodata*) }
+  /*
+   * Linux BUG/WARN sites; idt.c walks this table to tell a WARN() from a real
+   * BUG() and to resume after a warning.
+   */
+  .bug_table : {
+    . = ALIGN(4);
+    __bug_table_start = .;
+    KEEP(*(__bug_table))
+    __bug_table_end = .;
+  }
   .data   : { *(.data*) }
   .bss    : { *(.bss*) *(COMMON) }
   _end = .;

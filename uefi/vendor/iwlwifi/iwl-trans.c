@@ -328,6 +328,16 @@ int iwl_trans_send_cmd(struct iwl_trans *trans, struct iwl_host_cmd *cmd)
 		      "bad state = %d\n", trans->state))
 		return -EIO;
 
+	{
+		extern void klog(const char *fmt, ...);
+		static int hcmd_logs;
+
+		if (hcmd_logs < 260) {
+			hcmd_logs++;
+			klog("HCMD %04x len=%u/%u flags=0x%x\n", cmd->id,
+			     cmd->len[0], cmd->len[1], cmd->flags);
+		}
+	}
 	if (!(cmd->flags & CMD_ASYNC))
 		lock_map_acquire_read(&trans->sync_cmd_lockdep_map);
 
@@ -664,6 +674,19 @@ IWL_EXPORT_SYMBOL(iwl_trans_stop_device);
 int iwl_trans_tx(struct iwl_trans *trans, struct sk_buff *skb,
 		 struct iwl_device_tx_cmd *dev_cmd, int queue)
 {
+	{
+		extern void klog(const char *fmt, ...);
+		static int tit_logs;
+
+		if (tit_logs < 10) {
+			tit_logs++;
+			klog("IWL_TRANS_TX: fw_err=%d state=%d gen2=%d queue=%d\n",
+			     (int)test_bit(STATUS_FW_ERROR, &trans->status),
+			     (int)trans->state, (int)trans->mac_cfg->gen2,
+			     queue);
+		}
+	}
+
 	if (unlikely(test_bit(STATUS_FW_ERROR, &trans->status)))
 		return -EIO;
 

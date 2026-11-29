@@ -1,445 +1,442 @@
 /* Auto-generated weak stubs for the A1 stack (platform layer excluded). */
 
-__attribute__((weak)) long ___pskb_trim(void) { return 0; }
-__attribute__((weak)) long ___ratelimit(void) { return 0; }
-__attribute__((weak)) long __alloc_skb(void) { return 0; }
-__attribute__((weak)) long __const_udelay(void) { return 0; }
-__attribute__((weak)) long __crypto_memneq(void) { return 0; }
-__attribute__((weak)) long __crypto_xor(void) { return 0; }
-__attribute__((weak)) long __dev_queue_xmit(void) { return 0; }
-__attribute__((weak)) long __dma_sync_single_for_cpu(void) { return 0; }
-__attribute__((weak)) long __dma_sync_single_for_device(void) { return 0; }
-__attribute__((weak)) long __flush_workqueue(void) { return 0; }
-__attribute__((weak)) long __free_pages(void) { return 0; }
-__attribute__((weak)) long __hw_addr_init(void) { return 0; }
-__attribute__((weak)) long __hw_addr_sync(void) { return 0; }
-__attribute__((weak)) long __hw_addr_unsync(void) { return 0; }
-__attribute__((weak)) long __init_swait_queue_head(void) { return 0; }
-__attribute__((weak)) long __irq_apply_affinity_hint(void) { return 0; }
-__attribute__((weak)) long __kmem_cache_create_args(void) { return 0; }
-__attribute__((weak)) long __local_bh_enable_ip(void) { return 0; }
-__attribute__((weak)) long __msecs_to_jiffies(void) { return 0; }
-__attribute__((weak)) long __napi_schedule(void) { return 0; }
-__attribute__((weak)) long __netdev_alloc_skb(void) { return 0; }
-__attribute__((weak)) long __netif_napi_del_locked(void) { return 0; }
-__attribute__((weak)) long __nla_parse(void) { return 0; }
-__attribute__((weak)) long __num_online_cpus(void) { return 0; }
-__attribute__((weak)) long __pskb_pull_tail(void) { return 0; }
-__attribute__((weak)) long __request_module(void) { return 0; }
-__attribute__((weak)) long __rht_bucket_nested(void) { return 0; }
-__attribute__((weak)) long __skb_get_hash_net(void) { return 0; }
-__attribute__((weak)) long __skb_gso_segment(void) { return 0; }
-__attribute__((weak)) long __tasklet_schedule(void) { return 0; }
-__attribute__((weak)) long __usecs_to_jiffies(void) { return 0; }
-__attribute__((weak)) long _dev_crit(void) { return 0; }
-__attribute__((weak)) long acpi_check_dsm(void) { return 0; }
-__attribute__((weak)) long acpi_evaluate_dsm(void) { return 0; }
-__attribute__((weak)) long acpi_evaluate_object(void) { return 0; }
-__attribute__((weak)) long acpi_get_handle(void) { return 0; }
-__attribute__((weak)) long alloc_netdev_dummy(void) { return 0; }
-__attribute__((weak)) long alloc_netdev_mqs(void) { return 0; }
-__attribute__((weak)) long alloc_pages_noprof(void) { return 0; }
-__attribute__((weak)) long alloc_workqueue_noprof(void) { return 0; }
-__attribute__((weak)) long arc4_crypt(void) { return 0; }
-__attribute__((weak)) long arc4_setkey(void) { return 0; }
-__attribute__((weak)) long cancel_delayed_work(void) { return 0; }
-__attribute__((weak)) long cancel_delayed_work_sync(void) { return 0; }
-__attribute__((weak)) long cancel_work_sync(void) { return 0; }
-__attribute__((weak)) long cfg80211_assoc_comeback(void) { return 0; }
-__attribute__((weak)) long cfg80211_bss_color_notify(void) { return 0; }
-__attribute__((weak)) long cfg80211_ch_switch_notify(void) { return 0; }
-__attribute__((weak)) long cfg80211_ch_switch_started_notify(void) { return 0; }
-__attribute__((weak)) long cfg80211_check_station_change(void) { return 0; }
-__attribute__((weak)) long cfg80211_control_port_tx_status(void) { return 0; }
-__attribute__((weak)) long cfg80211_cqm_beacon_loss_notify(void) { return 0; }
-__attribute__((weak)) long cfg80211_cqm_pktloss_notify(void) { return 0; }
-__attribute__((weak)) long cfg80211_cqm_rssi_notify(void) { return 0; }
-__attribute__((weak)) long cfg80211_cqm_rssi_notify_work(void) { return 0; }
-__attribute__((weak)) long cfg80211_del_sta_sinfo(void) { return 0; }
-__attribute__((weak)) long cfg80211_epcs_changed(void) { return 0; }
-__attribute__((weak)) long cfg80211_free_coalesce(void) { return 0; }
-__attribute__((weak)) long cfg80211_gtk_rekey_notify(void) { return 0; }
-__attribute__((weak)) long cfg80211_leave_mesh(void) { return 0; }
-__attribute__((weak)) long cfg80211_links_removed(void) { return 0; }
-__attribute__((weak)) long cfg80211_mgmt_tx_status_ext(void) { return 0; }
-__attribute__((weak)) long cfg80211_nan_func_terminated(void) { return 0; }
-__attribute__((weak)) long cfg80211_nan_match(void) { return 0; }
-__attribute__((weak)) long cfg80211_new_sta(void) { return 0; }
-__attribute__((weak)) long cfg80211_probe_status(void) { return 0; }
-__attribute__((weak)) long cfg80211_ready_on_channel(void) { return 0; }
-__attribute__((weak)) long cfg80211_remain_on_channel_expired(void) { return 0; }
-__attribute__((weak)) long cfg80211_report_obss_beacon_khz(void) { return 0; }
-__attribute__((weak)) long cfg80211_report_wowlan_wakeup(void) { return 0; }
-__attribute__((weak)) long cfg80211_rx_control_port(void) { return 0; }
-__attribute__((weak)) long cfg80211_rx_spurious_frame(void) { return 0; }
-__attribute__((weak)) long cfg80211_rx_unexpected_4addr_frame(void) { return 0; }
-__attribute__((weak)) long cfg80211_rx_unprot_mlme_mgmt(void) { return 0; }
-__attribute__((weak)) long cfg80211_schedule_channels_check(void) { return 0; }
-__attribute__((weak)) long cfg80211_sta_opmode_change_notify(void) { return 0; }
-__attribute__((weak)) long cfg80211_tdls_oper_request(void) { return 0; }
-__attribute__((weak)) long cfg80211_tx_mgmt_expired(void) { return 0; }
-__attribute__((weak)) long class_register(void) { return 0; }
-__attribute__((weak)) long class_unregister(void) { return 0; }
-__attribute__((weak)) long complete(void) { return 0; }
-__attribute__((weak)) long const_current_task(void) { return 0; }
-__attribute__((weak)) long crc32_be(void) { return 0; }
-__attribute__((weak)) long crc32_le(void) { return 0; }
-__attribute__((weak)) long crypto_aead_decrypt(void) { return 0; }
-__attribute__((weak)) long crypto_aead_encrypt(void) { return 0; }
-__attribute__((weak)) long crypto_aead_setauthsize(void) { return 0; }
-__attribute__((weak)) long crypto_aead_setkey(void) { return 0; }
-__attribute__((weak)) long crypto_alloc_aead(void) { return 0; }
-__attribute__((weak)) long crypto_alloc_shash(void) { return 0; }
-__attribute__((weak)) long crypto_alloc_skcipher(void) { return 0; }
-__attribute__((weak)) long crypto_destroy_tfm(void) { return 0; }
-__attribute__((weak)) long crypto_shash_digest(void) { return 0; }
-__attribute__((weak)) long crypto_shash_finup(void) { return 0; }
-__attribute__((weak)) long crypto_shash_init(void) { return 0; }
-__attribute__((weak)) long crypto_shash_setkey(void) { return 0; }
-__attribute__((weak)) long crypto_skcipher_decrypt(void) { return 0; }
-__attribute__((weak)) long crypto_skcipher_encrypt(void) { return 0; }
-__attribute__((weak)) long crypto_skcipher_setkey(void) { return 0; }
-__attribute__((weak)) long csum_partial(void) { return 0; }
-__attribute__((weak)) long debugfs_change_name(void) { return 0; }
-__attribute__((weak)) long debugfs_create_dir(void) { return 0; }
-__attribute__((weak)) long debugfs_remove(void) { return 0; }
-__attribute__((weak)) long delayed_work_timer_fn(void) { return 0; }
-__attribute__((weak)) long destroy_workqueue(void) { return 0; }
-__attribute__((weak)) long dev_addr_mod(void) { return 0; }
-__attribute__((weak)) long dev_alloc_name(void) { return 0; }
-__attribute__((weak)) long dev_change_net_namespace(void) { return 0; }
-__attribute__((weak)) long dev_close(void) { return 0; }
-__attribute__((weak)) long dev_driver_string(void) { return 0; }
-__attribute__((weak)) long dev_kfree_skb_any_reason(void) { return 0; }
-__attribute__((weak)) long dev_set_name(void) { return 0; }
-__attribute__((weak)) long device_add(void) { return 0; }
-__attribute__((weak)) long device_del(void) { return 0; }
-__attribute__((weak)) long device_initialize(void) { return 0; }
-__attribute__((weak)) long device_release_driver(void) { return 0; }
-__attribute__((weak)) long device_rename(void) { return 0; }
-__attribute__((weak)) long device_reprobe(void) { return 0; }
-__attribute__((weak)) long device_set_wakeup_enable(void) { return 0; }
-__attribute__((weak)) long devm_kasprintf(void) { return 0; }
-__attribute__((weak)) long devm_kmalloc(void) { return 0; }
-__attribute__((weak)) long devm_request_threaded_irq(void) { return 0; }
-__attribute__((weak)) long dma_alloc_attrs(void) { return 0; }
-__attribute__((weak)) long dma_free_attrs(void) { return 0; }
-__attribute__((weak)) long dma_map_page_attrs(void) { return 0; }
-__attribute__((weak)) long dma_map_sgtable(void) { return 0; }
-__attribute__((weak)) long dma_pool_alloc(void) { return 0; }
-__attribute__((weak)) long dma_pool_free(void) { return 0; }
-__attribute__((weak)) long dma_set_coherent_mask(void) { return 0; }
-__attribute__((weak)) long dma_set_mask(void) { return 0; }
-__attribute__((weak)) long dma_unmap_page_attrs(void) { return 0; }
-__attribute__((weak)) long dma_unmap_sg_attrs(void) { return 0; }
-__attribute__((weak)) long dmam_pool_create(void) { return 0; }
-__attribute__((weak)) long dmi_check_system(void) { return 0; }
-__attribute__((weak)) long dmi_get_system_info(void) { return 0; }
-__attribute__((weak)) long do_trace_netlink_extack(void) { return 0; }
-__attribute__((weak)) long drop_reasons_register_subsys(void) { return 0; }
-__attribute__((weak)) long drop_reasons_unregister_subsys(void) { return 0; }
-__attribute__((weak)) long dump_stack(void) { return 0; }
-__attribute__((weak)) long eth_mac_addr(void) { return 0; }
-__attribute__((weak)) long eth_type_trans(void) { return 0; }
-__attribute__((weak)) long ether_setup(void) { return 0; }
-__attribute__((weak)) long ethtool_op_get_link(void) { return 0; }
+/*
+ * Only real functions belong here.  A Linux *data* symbol (page_offset_base,
+ * vmemmap_base, param_ops_*) needs a real definition in the platform layer:
+ * a function stub satisfies the name at link time but every load from it then
+ * reads the stub's own opcode bytes.
+ */
+extern void minios_stub_hit(const char *name);
+
+__attribute__((weak)) long ___pskb_trim(void) { minios_stub_hit("___pskb_trim"); return 0; }
+__attribute__((weak)) long ___ratelimit(void) { minios_stub_hit("___ratelimit"); return 0; }
+__attribute__((weak)) long __alloc_skb(void) { minios_stub_hit("__alloc_skb"); return 0; }
+__attribute__((weak)) long __const_udelay(void) { minios_stub_hit("__const_udelay"); return 0; }
+__attribute__((weak)) long __crypto_memneq(void) { minios_stub_hit("__crypto_memneq"); return 0; }
+__attribute__((weak)) long __crypto_xor(void) { minios_stub_hit("__crypto_xor"); return 0; }
+__attribute__((weak)) long __dev_queue_xmit(void) { minios_stub_hit("__dev_queue_xmit"); return 0; }
+__attribute__((weak)) long __dma_sync_single_for_cpu(void) { minios_stub_hit("__dma_sync_single_for_cpu"); return 0; }
+__attribute__((weak)) long __dma_sync_single_for_device(void) { minios_stub_hit("__dma_sync_single_for_device"); return 0; }
+__attribute__((weak)) long __flush_workqueue(void) { minios_stub_hit("__flush_workqueue"); return 0; }
+__attribute__((weak)) long __free_pages(void) { minios_stub_hit("__free_pages"); return 0; }
+__attribute__((weak)) long __hw_addr_init(void) { minios_stub_hit("__hw_addr_init"); return 0; }
+__attribute__((weak)) long __hw_addr_sync(void) { minios_stub_hit("__hw_addr_sync"); return 0; }
+__attribute__((weak)) long __hw_addr_unsync(void) { minios_stub_hit("__hw_addr_unsync"); return 0; }
+__attribute__((weak)) long __init_swait_queue_head(void) { minios_stub_hit("__init_swait_queue_head"); return 0; }
+__attribute__((weak)) long __irq_apply_affinity_hint(void) { minios_stub_hit("__irq_apply_affinity_hint"); return 0; }
+__attribute__((weak)) long __kmem_cache_create_args(void) { minios_stub_hit("__kmem_cache_create_args"); return 0; }
+__attribute__((weak)) long __local_bh_enable_ip(void) { minios_stub_hit("__local_bh_enable_ip"); return 0; }
+__attribute__((weak)) long __msecs_to_jiffies(void) { minios_stub_hit("__msecs_to_jiffies"); return 0; }
+__attribute__((weak)) long __napi_schedule(void) { minios_stub_hit("__napi_schedule"); return 0; }
+__attribute__((weak)) long __netdev_alloc_skb(void) { minios_stub_hit("__netdev_alloc_skb"); return 0; }
+__attribute__((weak)) long __netif_napi_del_locked(void) { minios_stub_hit("__netif_napi_del_locked"); return 0; }
+__attribute__((weak)) long __nla_parse(void) { minios_stub_hit("__nla_parse"); return 0; }
+__attribute__((weak)) long __num_online_cpus(void) { minios_stub_hit("__num_online_cpus"); return 0; }
+__attribute__((weak)) long __pskb_pull_tail(void) { minios_stub_hit("__pskb_pull_tail"); return 0; }
+__attribute__((weak)) long __request_module(void) { minios_stub_hit("__request_module"); return 0; }
+__attribute__((weak)) long __rht_bucket_nested(void) { minios_stub_hit("__rht_bucket_nested"); return 0; }
+__attribute__((weak)) long __skb_get_hash_net(void) { minios_stub_hit("__skb_get_hash_net"); return 0; }
+__attribute__((weak)) long __skb_gso_segment(void) { minios_stub_hit("__skb_gso_segment"); return 0; }
+__attribute__((weak)) long __tasklet_schedule(void) { minios_stub_hit("__tasklet_schedule"); return 0; }
+__attribute__((weak)) long __usecs_to_jiffies(void) { minios_stub_hit("__usecs_to_jiffies"); return 0; }
+__attribute__((weak)) long _dev_crit(void) { minios_stub_hit("_dev_crit"); return 0; }
+__attribute__((weak)) long acpi_check_dsm(void) { minios_stub_hit("acpi_check_dsm"); return 0; }
+__attribute__((weak)) long acpi_evaluate_dsm(void) { minios_stub_hit("acpi_evaluate_dsm"); return 0; }
+__attribute__((weak)) long acpi_evaluate_object(void) { minios_stub_hit("acpi_evaluate_object"); return 0; }
+__attribute__((weak)) long acpi_get_handle(void) { minios_stub_hit("acpi_get_handle"); return 0; }
+__attribute__((weak)) long alloc_netdev_dummy(void) { minios_stub_hit("alloc_netdev_dummy"); return 0; }
+__attribute__((weak)) long alloc_netdev_mqs(void) { minios_stub_hit("alloc_netdev_mqs"); return 0; }
+__attribute__((weak)) long alloc_pages_noprof(void) { minios_stub_hit("alloc_pages_noprof"); return 0; }
+__attribute__((weak)) long alloc_workqueue_noprof(void) { minios_stub_hit("alloc_workqueue_noprof"); return 0; }
+__attribute__((weak)) long arc4_crypt(void) { minios_stub_hit("arc4_crypt"); return 0; }
+__attribute__((weak)) long arc4_setkey(void) { minios_stub_hit("arc4_setkey"); return 0; }
+__attribute__((weak)) long cancel_delayed_work(void) { minios_stub_hit("cancel_delayed_work"); return 0; }
+__attribute__((weak)) long cancel_delayed_work_sync(void) { minios_stub_hit("cancel_delayed_work_sync"); return 0; }
+__attribute__((weak)) long cancel_work_sync(void) { minios_stub_hit("cancel_work_sync"); return 0; }
+__attribute__((weak)) long cfg80211_assoc_comeback(void) { minios_stub_hit("cfg80211_assoc_comeback"); return 0; }
+__attribute__((weak)) long cfg80211_bss_color_notify(void) { minios_stub_hit("cfg80211_bss_color_notify"); return 0; }
+__attribute__((weak)) long cfg80211_ch_switch_notify(void) { minios_stub_hit("cfg80211_ch_switch_notify"); return 0; }
+__attribute__((weak)) long cfg80211_ch_switch_started_notify(void) { minios_stub_hit("cfg80211_ch_switch_started_notify"); return 0; }
+__attribute__((weak)) long cfg80211_check_station_change(void) { minios_stub_hit("cfg80211_check_station_change"); return 0; }
+__attribute__((weak)) long cfg80211_control_port_tx_status(void) { minios_stub_hit("cfg80211_control_port_tx_status"); return 0; }
+__attribute__((weak)) long cfg80211_cqm_beacon_loss_notify(void) { minios_stub_hit("cfg80211_cqm_beacon_loss_notify"); return 0; }
+__attribute__((weak)) long cfg80211_cqm_pktloss_notify(void) { minios_stub_hit("cfg80211_cqm_pktloss_notify"); return 0; }
+__attribute__((weak)) long cfg80211_cqm_rssi_notify(void) { minios_stub_hit("cfg80211_cqm_rssi_notify"); return 0; }
+__attribute__((weak)) long cfg80211_cqm_rssi_notify_work(void) { minios_stub_hit("cfg80211_cqm_rssi_notify_work"); return 0; }
+__attribute__((weak)) long cfg80211_del_sta_sinfo(void) { minios_stub_hit("cfg80211_del_sta_sinfo"); return 0; }
+__attribute__((weak)) long cfg80211_epcs_changed(void) { minios_stub_hit("cfg80211_epcs_changed"); return 0; }
+__attribute__((weak)) long cfg80211_free_coalesce(void) { minios_stub_hit("cfg80211_free_coalesce"); return 0; }
+__attribute__((weak)) long cfg80211_gtk_rekey_notify(void) { minios_stub_hit("cfg80211_gtk_rekey_notify"); return 0; }
+__attribute__((weak)) long cfg80211_leave_mesh(void) { minios_stub_hit("cfg80211_leave_mesh"); return 0; }
+__attribute__((weak)) long cfg80211_links_removed(void) { minios_stub_hit("cfg80211_links_removed"); return 0; }
+__attribute__((weak)) long cfg80211_mgmt_tx_status_ext(void) { minios_stub_hit("cfg80211_mgmt_tx_status_ext"); return 0; }
+__attribute__((weak)) long cfg80211_nan_func_terminated(void) { minios_stub_hit("cfg80211_nan_func_terminated"); return 0; }
+__attribute__((weak)) long cfg80211_nan_match(void) { minios_stub_hit("cfg80211_nan_match"); return 0; }
+__attribute__((weak)) long cfg80211_new_sta(void) { minios_stub_hit("cfg80211_new_sta"); return 0; }
+__attribute__((weak)) long cfg80211_probe_status(void) { minios_stub_hit("cfg80211_probe_status"); return 0; }
+__attribute__((weak)) long cfg80211_ready_on_channel(void) { minios_stub_hit("cfg80211_ready_on_channel"); return 0; }
+__attribute__((weak)) long cfg80211_remain_on_channel_expired(void) { minios_stub_hit("cfg80211_remain_on_channel_expired"); return 0; }
+__attribute__((weak)) long cfg80211_report_obss_beacon_khz(void) { minios_stub_hit("cfg80211_report_obss_beacon_khz"); return 0; }
+__attribute__((weak)) long cfg80211_report_wowlan_wakeup(void) { minios_stub_hit("cfg80211_report_wowlan_wakeup"); return 0; }
+__attribute__((weak)) long cfg80211_rx_control_port(void) { minios_stub_hit("cfg80211_rx_control_port"); return 0; }
+__attribute__((weak)) long cfg80211_rx_spurious_frame(void) { minios_stub_hit("cfg80211_rx_spurious_frame"); return 0; }
+__attribute__((weak)) long cfg80211_rx_unexpected_4addr_frame(void) { minios_stub_hit("cfg80211_rx_unexpected_4addr_frame"); return 0; }
+__attribute__((weak)) long cfg80211_rx_unprot_mlme_mgmt(void) { minios_stub_hit("cfg80211_rx_unprot_mlme_mgmt"); return 0; }
+__attribute__((weak)) long cfg80211_schedule_channels_check(void) { minios_stub_hit("cfg80211_schedule_channels_check"); return 0; }
+__attribute__((weak)) long cfg80211_sta_opmode_change_notify(void) { minios_stub_hit("cfg80211_sta_opmode_change_notify"); return 0; }
+__attribute__((weak)) long cfg80211_tdls_oper_request(void) { minios_stub_hit("cfg80211_tdls_oper_request"); return 0; }
+__attribute__((weak)) long cfg80211_tx_mgmt_expired(void) { minios_stub_hit("cfg80211_tx_mgmt_expired"); return 0; }
+__attribute__((weak)) long class_register(void) { minios_stub_hit("class_register"); return 0; }
+__attribute__((weak)) long class_unregister(void) { minios_stub_hit("class_unregister"); return 0; }
+__attribute__((weak)) long complete(void) { minios_stub_hit("complete"); return 0; }
+__attribute__((weak)) long const_current_task(void) { minios_stub_hit("const_current_task"); return 0; }
+__attribute__((weak)) long crc32_be(void) { minios_stub_hit("crc32_be"); return 0; }
+__attribute__((weak)) long crc32_le(void) { minios_stub_hit("crc32_le"); return 0; }
+__attribute__((weak)) long crypto_aead_decrypt(void) { minios_stub_hit("crypto_aead_decrypt"); return 0; }
+__attribute__((weak)) long crypto_aead_encrypt(void) { minios_stub_hit("crypto_aead_encrypt"); return 0; }
+__attribute__((weak)) long crypto_aead_setauthsize(void) { minios_stub_hit("crypto_aead_setauthsize"); return 0; }
+__attribute__((weak)) long crypto_aead_setkey(void) { minios_stub_hit("crypto_aead_setkey"); return 0; }
+__attribute__((weak)) long crypto_alloc_aead(void) { minios_stub_hit("crypto_alloc_aead"); return 0; }
+__attribute__((weak)) long crypto_alloc_shash(void) { minios_stub_hit("crypto_alloc_shash"); return 0; }
+__attribute__((weak)) long crypto_alloc_skcipher(void) { minios_stub_hit("crypto_alloc_skcipher"); return 0; }
+__attribute__((weak)) long crypto_destroy_tfm(void) { minios_stub_hit("crypto_destroy_tfm"); return 0; }
+__attribute__((weak)) long crypto_shash_digest(void) { minios_stub_hit("crypto_shash_digest"); return 0; }
+__attribute__((weak)) long crypto_shash_finup(void) { minios_stub_hit("crypto_shash_finup"); return 0; }
+__attribute__((weak)) long crypto_shash_init(void) { minios_stub_hit("crypto_shash_init"); return 0; }
+__attribute__((weak)) long crypto_shash_setkey(void) { minios_stub_hit("crypto_shash_setkey"); return 0; }
+__attribute__((weak)) long crypto_skcipher_decrypt(void) { minios_stub_hit("crypto_skcipher_decrypt"); return 0; }
+__attribute__((weak)) long crypto_skcipher_encrypt(void) { minios_stub_hit("crypto_skcipher_encrypt"); return 0; }
+__attribute__((weak)) long crypto_skcipher_setkey(void) { minios_stub_hit("crypto_skcipher_setkey"); return 0; }
+__attribute__((weak)) long csum_partial(void) { minios_stub_hit("csum_partial"); return 0; }
+__attribute__((weak)) long debugfs_change_name(void) { minios_stub_hit("debugfs_change_name"); return 0; }
+__attribute__((weak)) long debugfs_create_dir(void) { minios_stub_hit("debugfs_create_dir"); return 0; }
+__attribute__((weak)) long debugfs_remove(void) { minios_stub_hit("debugfs_remove"); return 0; }
+__attribute__((weak)) long delayed_work_timer_fn(void) { minios_stub_hit("delayed_work_timer_fn"); return 0; }
+__attribute__((weak)) long destroy_workqueue(void) { minios_stub_hit("destroy_workqueue"); return 0; }
+__attribute__((weak)) long dev_addr_mod(void) { minios_stub_hit("dev_addr_mod"); return 0; }
+__attribute__((weak)) long dev_alloc_name(void) { minios_stub_hit("dev_alloc_name"); return 0; }
+__attribute__((weak)) long dev_change_net_namespace(void) { minios_stub_hit("dev_change_net_namespace"); return 0; }
+__attribute__((weak)) long dev_close(void) { minios_stub_hit("dev_close"); return 0; }
+__attribute__((weak)) long dev_driver_string(void) { minios_stub_hit("dev_driver_string"); return 0; }
+__attribute__((weak)) long dev_kfree_skb_any_reason(void) { minios_stub_hit("dev_kfree_skb_any_reason"); return 0; }
+__attribute__((weak)) long dev_set_name(void) { minios_stub_hit("dev_set_name"); return 0; }
+__attribute__((weak)) long device_add(void) { minios_stub_hit("device_add"); return 0; }
+__attribute__((weak)) long device_del(void) { minios_stub_hit("device_del"); return 0; }
+__attribute__((weak)) long device_initialize(void) { minios_stub_hit("device_initialize"); return 0; }
+__attribute__((weak)) long device_release_driver(void) { minios_stub_hit("device_release_driver"); return 0; }
+__attribute__((weak)) long device_rename(void) { minios_stub_hit("device_rename"); return 0; }
+__attribute__((weak)) long device_reprobe(void) { minios_stub_hit("device_reprobe"); return 0; }
+__attribute__((weak)) long device_set_wakeup_enable(void) { minios_stub_hit("device_set_wakeup_enable"); return 0; }
+__attribute__((weak)) long devm_kasprintf(void) { minios_stub_hit("devm_kasprintf"); return 0; }
+__attribute__((weak)) long devm_kmalloc(void) { minios_stub_hit("devm_kmalloc"); return 0; }
+__attribute__((weak)) long devm_request_threaded_irq(void) { minios_stub_hit("devm_request_threaded_irq"); return 0; }
+__attribute__((weak)) long dma_alloc_attrs(void) { minios_stub_hit("dma_alloc_attrs"); return 0; }
+__attribute__((weak)) long dma_free_attrs(void) { minios_stub_hit("dma_free_attrs"); return 0; }
+__attribute__((weak)) long dma_map_page_attrs(void) { minios_stub_hit("dma_map_page_attrs"); return 0; }
+__attribute__((weak)) long dma_map_sgtable(void) { minios_stub_hit("dma_map_sgtable"); return 0; }
+__attribute__((weak)) long dma_pool_alloc(void) { minios_stub_hit("dma_pool_alloc"); return 0; }
+__attribute__((weak)) long dma_pool_free(void) { minios_stub_hit("dma_pool_free"); return 0; }
+__attribute__((weak)) long dma_set_coherent_mask(void) { minios_stub_hit("dma_set_coherent_mask"); return 0; }
+__attribute__((weak)) long dma_set_mask(void) { minios_stub_hit("dma_set_mask"); return 0; }
+__attribute__((weak)) long dma_unmap_page_attrs(void) { minios_stub_hit("dma_unmap_page_attrs"); return 0; }
+__attribute__((weak)) long dma_unmap_sg_attrs(void) { minios_stub_hit("dma_unmap_sg_attrs"); return 0; }
+__attribute__((weak)) long dmam_pool_create(void) { minios_stub_hit("dmam_pool_create"); return 0; }
+__attribute__((weak)) long dmi_check_system(void) { minios_stub_hit("dmi_check_system"); return 0; }
+__attribute__((weak)) long dmi_get_system_info(void) { minios_stub_hit("dmi_get_system_info"); return 0; }
+__attribute__((weak)) long do_trace_netlink_extack(void) { minios_stub_hit("do_trace_netlink_extack"); return 0; }
+__attribute__((weak)) long drop_reasons_register_subsys(void) { minios_stub_hit("drop_reasons_register_subsys"); return 0; }
+__attribute__((weak)) long drop_reasons_unregister_subsys(void) { minios_stub_hit("drop_reasons_unregister_subsys"); return 0; }
+__attribute__((weak)) long dump_stack(void) { minios_stub_hit("dump_stack"); return 0; }
+__attribute__((weak)) long eth_mac_addr(void) { minios_stub_hit("eth_mac_addr"); return 0; }
+__attribute__((weak)) long eth_type_trans(void) { minios_stub_hit("eth_type_trans"); return 0; }
+__attribute__((weak)) long ether_setup(void) { minios_stub_hit("ether_setup"); return 0; }
+__attribute__((weak)) long ethtool_op_get_link(void) { minios_stub_hit("ethtool_op_get_link"); return 0; }
 /* regulatory_init() bails out with -ENODEV when this is NULL; hand it a
  * zeroed dummy so cfg80211_init() can complete. */
 static char faux_dev_dummy[4096] __attribute__((aligned(64)));
 __attribute__((weak)) void *faux_device_create(void) { return faux_dev_dummy; }
-__attribute__((weak)) long faux_device_destroy(void) { return 0; }
-__attribute__((weak)) long finish_wait(void) { return 0; }
-__attribute__((weak)) long firmware_request_nowarn(void) { return 0; }
-__attribute__((weak)) long flush_delayed_work(void) { return 0; }
-__attribute__((weak)) long flush_work(void) { return 0; }
-__attribute__((weak)) long for_each_thermal_trip(void) { return 0; }
-__attribute__((weak)) long free_netdev(void) { return 0; }
-__attribute__((weak)) long free_pages(void) { return 0; }
-__attribute__((weak)) long free_percpu(void) { return 0; }
-__attribute__((weak)) long gcd(void) { return 0; }
-__attribute__((weak)) long get_device(void) { return 0; }
-__attribute__((weak)) long get_random_bytes(void) { return 0; }
-__attribute__((weak)) long get_random_u16(void) { return 0; }
-__attribute__((weak)) long get_random_u8(void) { return 0; }
-__attribute__((weak)) long gro_receive_skb(void) { return 0; }
-__attribute__((weak)) long hugetlb_optimize_vmemmap_key(void) { return 0; }
-__attribute__((weak)) long idr_alloc(void) { return 0; }
-__attribute__((weak)) long idr_destroy(void) { return 0; }
-__attribute__((weak)) long idr_find(void) { return 0; }
-__attribute__((weak)) long idr_for_each(void) { return 0; }
-__attribute__((weak)) long idr_get_next(void) { return 0; }
-__attribute__((weak)) long idr_remove(void) { return 0; }
-__attribute__((weak)) long init_net(void) { return 0; }
-__attribute__((weak)) long init_uts_ns(void) { return 0; }
-__attribute__((weak)) long init_wait_entry(void) { return 0; }
-__attribute__((weak)) long ip_send_check(void) { return 0; }
-__attribute__((weak)) long ipv6_ext_hdr(void) { return 0; }
-__attribute__((weak)) long is_acpi_device_node(void) { return 0; }
-__attribute__((weak)) long is_vmalloc_addr(void) { return 0; }
-__attribute__((weak)) long iwl_mvm_ftm_abort(void) { return 0; }
-__attribute__((weak)) long iwl_mvm_ftm_initiator_smooth_config(void) { return 0; }
-__attribute__((weak)) long iwl_mvm_ftm_initiator_smooth_stop(void) { return 0; }
-__attribute__((weak)) long iwl_mvm_ftm_lc_notif(void) { return 0; }
-__attribute__((weak)) long iwl_mvm_ftm_range_resp(void) { return 0; }
-__attribute__((weak)) long iwl_mvm_ftm_responder_clear(void) { return 0; }
-__attribute__((weak)) long iwl_mvm_ftm_responder_stats(void) { return 0; }
-__attribute__((weak)) long iwl_mvm_ftm_restart(void) { return 0; }
-__attribute__((weak)) long iwl_mvm_ftm_restart_responder(void) { return 0; }
-__attribute__((weak)) long iwl_mvm_ftm_start(void) { return 0; }
-__attribute__((weak)) long iwl_mvm_ftm_start_responder(void) { return 0; }
-__attribute__((weak)) long iwl_pci_find_dev_info(void) { return 0; }
-__attribute__((weak)) long iwl_pci_register_driver(void) { return 0; }
-__attribute__((weak)) long iwl_pci_unregister_driver(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_dsbr(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_dsm(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_eckv(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_ewrd_table(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_mcc(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_phy_filters(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_pnvm(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_ppag_table(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_pwr_limit(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_reduced_power(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_sgom_table(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_step_table(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_tas_table(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_uats_table(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_wbem(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_wgds_table(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_get_wrds_table(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_handle_tlv_mem_desc(void) { return 0; }
-__attribute__((weak)) long iwl_uefi_reduce_power_parse(void) { return 0; }
-__attribute__((weak)) long jiffies_to_msecs(void) { return 0; }
-__attribute__((weak)) long jiffies_to_usecs(void) { return 0; }
-__attribute__((weak)) long kasprintf(void) { return 0; }
-__attribute__((weak)) long kernel_param_lock(void) { return 0; }
-__attribute__((weak)) long kernel_param_unlock(void) { return 0; }
-__attribute__((weak)) long key_put(void) { return 0; }
-__attribute__((weak)) long keyring_alloc(void) { return 0; }
-__attribute__((weak)) long kfree_skb_list_reason(void) { return 0; }
-__attribute__((weak)) long kmalloc_caches(void) { return 0; }
-__attribute__((weak)) long kmem_cache_alloc_noprof(void) { return 0; }
-__attribute__((weak)) long kmemdup_array(void) { return 0; }
-__attribute__((weak)) long kmemdup_noprof(void) { return 0; }
-__attribute__((weak)) long kobject_uevent_env(void) { return 0; }
-__attribute__((weak)) long krealloc_noprof(void) { return 0; }
-__attribute__((weak)) long ktime_get(void) { return 0; }
-__attribute__((weak)) long ktime_get_coarse_with_offset(void) { return 0; }
-__attribute__((weak)) long ktime_get_seconds(void) { return 0; }
-__attribute__((weak)) long ktime_get_with_offset(void) { return 0; }
-__attribute__((weak)) long kvfree_call_rcu(void) { return 0; }
-__attribute__((weak)) long kvmemdup(void) { return 0; }
-__attribute__((weak)) long led_trigger_blink(void) { return 0; }
-__attribute__((weak)) long led_trigger_blink_oneshot(void) { return 0; }
-__attribute__((weak)) long led_trigger_event(void) { return 0; }
-__attribute__((weak)) long led_trigger_register(void) { return 0; }
-__attribute__((weak)) long led_trigger_unregister(void) { return 0; }
-__attribute__((weak)) long maybe_trace_iwlwifi_dev_rx(void) { return 0; }
-__attribute__((weak)) long memcmp(void) { return 0; }
-__attribute__((weak)) long memmove(void) { return 0; }
-__attribute__((weak)) long mod_delayed_work_on(void) { return 0; }
-__attribute__((weak)) long mod_timer(void) { return 0; }
-__attribute__((weak)) long module_put(void) { return 0; }
-__attribute__((weak)) long msleep(void) { return 0; }
-__attribute__((weak)) long mutex_lock(void) { return 0; }
-__attribute__((weak)) long mutex_unlock(void) { return 0; }
-__attribute__((weak)) long napi_complete_done(void) { return 0; }
-__attribute__((weak)) long napi_disable(void) { return 0; }
-__attribute__((weak)) long napi_enable(void) { return 0; }
-__attribute__((weak)) long napi_schedule_prep(void) { return 0; }
-__attribute__((weak)) long net_ns_type_operations(void) { return 0; }
-__attribute__((weak)) long net_ratelimit(void) { return 0; }
-__attribute__((weak)) long netdev_err(void) { return 0; }
-__attribute__((weak)) long netdev_info(void) { return 0; }
-__attribute__((weak)) long netdev_rss_key_fill(void) { return 0; }
-__attribute__((weak)) long netdev_set_default_ethtool_ops(void) { return 0; }
-__attribute__((weak)) long netif_carrier_off(void) { return 0; }
-__attribute__((weak)) long netif_carrier_on(void) { return 0; }
-__attribute__((weak)) long netif_napi_add_weight_locked(void) { return 0; }
-__attribute__((weak)) long netif_receive_skb(void) { return 0; }
-__attribute__((weak)) long netif_receive_skb_list(void) { return 0; }
-__attribute__((weak)) long netif_rx(void) { return 0; }
-__attribute__((weak)) long netlink_unicast(void) { return 0; }
-__attribute__((weak)) long nl80211_build_scan_msg(void) { return 0; }
-__attribute__((weak)) long nl80211_common_reg_change_event(void) { return 0; }
-__attribute__((weak)) long nl80211_exit(void) { return 0; }
-__attribute__((weak)) long nl80211_init(void) { return 0; }
-__attribute__((weak)) long nl80211_michael_mic_failure(void) { return 0; }
-__attribute__((weak)) long nl80211_mlo_reconf_add_done(void) { return 0; }
-__attribute__((weak)) long nl80211_notify_iface(void) { return 0; }
-__attribute__((weak)) long nl80211_notify_wiphy(void) { return 0; }
-__attribute__((weak)) long nl80211_parse_chandef(void) { return 0; }
-__attribute__((weak)) long nl80211_parse_random_mac(void) { return 0; }
-__attribute__((weak)) long nl80211_put_sta_rate(void) { return 0; }
-__attribute__((weak)) long nl80211_radar_notify(void) { return 0; }
-__attribute__((weak)) long nl80211_send_ap_stopped(void) { return 0; }
-__attribute__((weak)) long nl80211_send_assoc_timeout(void) { return 0; }
-__attribute__((weak)) long nl80211_send_auth_timeout(void) { return 0; }
-__attribute__((weak)) long nl80211_send_beacon_hint_event(void) { return 0; }
-__attribute__((weak)) long nl80211_send_connect_result(void) { return 0; }
-__attribute__((weak)) long nl80211_send_deauth(void) { return 0; }
-__attribute__((weak)) long nl80211_send_disassoc(void) { return 0; }
-__attribute__((weak)) long nl80211_send_disconnected(void) { return 0; }
-__attribute__((weak)) long nl80211_send_ibss_bssid(void) { return 0; }
-__attribute__((weak)) long nl80211_send_mgmt(void) { return 0; }
-__attribute__((weak)) long nl80211_send_port_authorized(void) { return 0; }
-__attribute__((weak)) long nl80211_send_roamed(void) { return 0; }
-__attribute__((weak)) long nl80211_send_rx_assoc(void) { return 0; }
-__attribute__((weak)) long nl80211_send_rx_auth(void) { return 0; }
-__attribute__((weak)) long nl80211_send_scan_msg(void) { return 0; }
-__attribute__((weak)) long nl80211_send_scan_start(void) { return 0; }
-__attribute__((weak)) long nl80211_send_sched_scan(void) { return 0; }
-__attribute__((weak)) long nl80211hdr_put(void) { return 0; }
-__attribute__((weak)) long nla_find(void) { return 0; }
-__attribute__((weak)) long nla_put(void) { return 0; }
-__attribute__((weak)) long nla_put_64bit(void) { return 0; }
-__attribute__((weak)) long ns_to_timespec64(void) { return 0; }
-__attribute__((weak)) long page_offset_base(void) { return 0; }
-__attribute__((weak)) long param_ops_bool(void) { return 0; }
-__attribute__((weak)) long param_ops_charp(void) { return 0; }
-__attribute__((weak)) long param_ops_int(void) { return 0; }
-__attribute__((weak)) long param_ops_uint(void) { return 0; }
-__attribute__((weak)) long pci_dev_get(void) { return 0; }
-__attribute__((weak)) long pci_dev_put(void) { return 0; }
-__attribute__((weak)) long pci_disable_link_state(void) { return 0; }
-__attribute__((weak)) long pci_enable_msi(void) { return 0; }
-__attribute__((weak)) long pci_enable_msix_range(void) { return 0; }
-__attribute__((weak)) long pci_find_ext_capability(void) { return 0; }
-__attribute__((weak)) long pci_get_device(void) { return 0; }
-__attribute__((weak)) long pci_get_slot(void) { return 0; }
-__attribute__((weak)) long pci_lock_rescan_remove(void) { return 0; }
-__attribute__((weak)) long pci_match_id(void) { return 0; }
-__attribute__((weak)) long pci_pme_capable(void) { return 0; }
-__attribute__((weak)) long pci_read_config_dword(void) { return 0; }
-__attribute__((weak)) long pci_read_config_word(void) { return 0; }
-__attribute__((weak)) long pci_rescan_bus(void) { return 0; }
-__attribute__((weak)) long pci_reset_function(void) { return 0; }
-__attribute__((weak)) long pci_stop_and_remove_bus_device(void) { return 0; }
-__attribute__((weak)) long pci_unlock_rescan_remove(void) { return 0; }
-__attribute__((weak)) long pci_write_config_byte(void) { return 0; }
-__attribute__((weak)) long pci_write_config_word(void) { return 0; }
-__attribute__((weak)) long pcie_capability_read_word(void) { return 0; }
-__attribute__((weak)) long pcpu_alloc_noprof(void) { return 0; }
-__attribute__((weak)) long phys_base(void) { return 0; }
-__attribute__((weak)) long pm_wakeup_dev_event(void) { return 0; }
-__attribute__((weak)) long prepare_to_wait_event(void) { return 0; }
-__attribute__((weak)) long print_hex_dump(void) { return 0; }
-__attribute__((weak)) long pskb_expand_head(void) { return 0; }
-__attribute__((weak)) long ptp_clock_index(void) { return 0; }
-__attribute__((weak)) long ptp_clock_register(void) { return 0; }
-__attribute__((weak)) long ptp_clock_unregister(void) { return 0; }
-__attribute__((weak)) long put_device(void) { return 0; }
-__attribute__((weak)) long queue_delayed_work_on(void) { return 0; }
-__attribute__((weak)) long queue_work_on(void) { return 0; }
-__attribute__((weak)) long rb_erase(void) { return 0; }
-__attribute__((weak)) long rb_insert_color(void) { return 0; }
-__attribute__((weak)) long rcu_barrier(void) { return 0; }
-__attribute__((weak)) long refcount_warn_saturate(void) { return 0; }
-__attribute__((weak)) long register_inet6addr_notifier(void) { return 0; }
-__attribute__((weak)) long register_inetaddr_notifier(void) { return 0; }
-__attribute__((weak)) long register_netdevice(void) { return 0; }
-__attribute__((weak)) long register_netdevice_notifier(void) { return 0; }
-__attribute__((weak)) long register_pernet_device(void) { return 0; }
-__attribute__((weak)) long release_firmware(void) { return 0; }
-__attribute__((weak)) long request_firmware(void) { return 0; }
-__attribute__((weak)) long request_firmware_nowait(void) { return 0; }
-__attribute__((weak)) long rfkill_alloc(void) { return 0; }
-__attribute__((weak)) long rfkill_blocked(void) { return 0; }
-__attribute__((weak)) long rfkill_destroy(void) { return 0; }
-__attribute__((weak)) long rfkill_register(void) { return 0; }
-__attribute__((weak)) long rfkill_resume_polling(void) { return 0; }
-__attribute__((weak)) long rfkill_set_hw_state_reason(void) { return 0; }
-__attribute__((weak)) long rfkill_soft_blocked(void) { return 0; }
-__attribute__((weak)) long rfkill_unregister(void) { return 0; }
-__attribute__((weak)) long rhashtable_free_and_destroy(void) { return 0; }
-__attribute__((weak)) long rhashtable_insert_slow(void) { return 0; }
-__attribute__((weak)) long rhltable_init_noprof(void) { return 0; }
-__attribute__((weak)) long rht_bucket_nested(void) { return 0; }
-__attribute__((weak)) long rht_bucket_nested_insert(void) { return 0; }
-__attribute__((weak)) long round_jiffies(void) { return 0; }
-__attribute__((weak)) long round_jiffies_relative(void) { return 0; }
-__attribute__((weak)) long round_jiffies_up(void) { return 0; }
-__attribute__((weak)) long rtnl_is_locked(void) { return 0; }
-__attribute__((weak)) long rtnl_lock(void) { return 0; }
-__attribute__((weak)) long rtnl_unlock(void) { return 0; }
-__attribute__((weak)) long schedule(void) { return 0; }
-__attribute__((weak)) long scnprintf(void) { return 0; }
-__attribute__((weak)) long sg_init_one(void) { return 0; }
-__attribute__((weak)) long sg_init_table(void) { return 0; }
-__attribute__((weak)) long sg_nents(void) { return 0; }
-__attribute__((weak)) long sg_pcopy_from_buffer(void) { return 0; }
-__attribute__((weak)) long shipped_regdb_certs(void) { return 0; }
-__attribute__((weak)) long shipped_regdb_certs_len(void) { return 0; }
-__attribute__((weak)) long sized_strscpy(void) { return 0; }
-__attribute__((weak)) long sk_skb_reason_drop(void) { return 0; }
-__attribute__((weak)) long skb_add_rx_frag_netmem(void) { return 0; }
-__attribute__((weak)) long skb_checksum_help(void) { return 0; }
-__attribute__((weak)) long skb_clone(void) { return 0; }
-__attribute__((weak)) long skb_clone_sk(void) { return 0; }
-__attribute__((weak)) long skb_complete_wifi_ack(void) { return 0; }
-__attribute__((weak)) long skb_copy(void) { return 0; }
-__attribute__((weak)) long skb_copy_bits(void) { return 0; }
-__attribute__((weak)) long skb_copy_expand(void) { return 0; }
-__attribute__((weak)) long skb_csum_hwoffload_help(void) { return 0; }
-__attribute__((weak)) long skb_dequeue(void) { return 0; }
-__attribute__((weak)) long skb_ensure_writable(void) { return 0; }
-__attribute__((weak)) long skb_pull(void) { return 0; }
-__attribute__((weak)) long skb_push(void) { return 0; }
-__attribute__((weak)) long skb_put(void) { return 0; }
-__attribute__((weak)) long skb_queue_head(void) { return 0; }
-__attribute__((weak)) long skb_queue_purge_reason(void) { return 0; }
-__attribute__((weak)) long skb_queue_tail(void) { return 0; }
-__attribute__((weak)) long skb_to_sgvec(void) { return 0; }
-__attribute__((weak)) long skb_trim(void) { return 0; }
-__attribute__((weak)) long snprintf(void) { return 0; }
-__attribute__((weak)) long sock_release(void) { return 0; }
-__attribute__((weak)) long sort(void) { return 0; }
-__attribute__((weak)) long sprintf(void) { return 0; }
-__attribute__((weak)) long sscanf(void) { return 0; }
-__attribute__((weak)) long strnlen(void) { return 0; }
-__attribute__((weak)) long synchronize_irq(void) { return 0; }
-__attribute__((weak)) long synchronize_net(void) { return 0; }
-__attribute__((weak)) long sysfs_create_link(void) { return 0; }
-__attribute__((weak)) long sysfs_remove_link(void) { return 0; }
-__attribute__((weak)) long system_freezable_wq(void) { return 0; }
-__attribute__((weak)) long system_power_efficient_wq(void) { return 0; }
-__attribute__((weak)) long system_wq(void) { return 0; }
-__attribute__((weak)) long tasklet_kill(void) { return 0; }
-__attribute__((weak)) long tasklet_setup(void) { return 0; }
-__attribute__((weak)) long tasklet_unlock_wait(void) { return 0; }
-__attribute__((weak)) long thermal_cooling_device_register(void) { return 0; }
-__attribute__((weak)) long thermal_cooling_device_unregister(void) { return 0; }
-__attribute__((weak)) long thermal_zone_device_enable(void) { return 0; }
-__attribute__((weak)) long thermal_zone_device_priv(void) { return 0; }
-__attribute__((weak)) long thermal_zone_device_register_with_trips(void) { return 0; }
-__attribute__((weak)) long thermal_zone_device_unregister(void) { return 0; }
-__attribute__((weak)) long thermal_zone_device_update(void) { return 0; }
-__attribute__((weak)) long this_cpu_off(void) { return 0; }
-__attribute__((weak)) long timer_delete(void) { return 0; }
-__attribute__((weak)) long timer_delete_sync(void) { return 0; }
-__attribute__((weak)) long timer_init_key(void) { return 0; }
-__attribute__((weak)) long timer_shutdown_sync(void) { return 0; }
-__attribute__((weak)) long try_module_get(void) { return 0; }
-__attribute__((weak)) long tso_build_data(void) { return 0; }
-__attribute__((weak)) long tso_build_hdr(void) { return 0; }
-__attribute__((weak)) long tso_start(void) { return 0; }
-__attribute__((weak)) long unregister_inet6addr_notifier(void) { return 0; }
-__attribute__((weak)) long unregister_inetaddr_notifier(void) { return 0; }
-__attribute__((weak)) long unregister_netdevice_notifier(void) { return 0; }
-__attribute__((weak)) long unregister_netdevice_queue(void) { return 0; }
-__attribute__((weak)) long unregister_pernet_device(void) { return 0; }
-__attribute__((weak)) long usleep_range_state(void) { return 0; }
-__attribute__((weak)) long verify_pkcs7_signature(void) { return 0; }
-__attribute__((weak)) long vmalloc_noprof(void) { return 0; }
-__attribute__((weak)) long vmemmap_base(void) { return 0; }
-__attribute__((weak)) long vsnprintf(void) { return 0; }
-__attribute__((weak)) long vzalloc_noprof(void) { return 0; }
-__attribute__((weak)) long wait_for_completion(void) { return 0; }
-__attribute__((weak)) long x509_load_certificate_list(void) { return 0; }
-__attribute__((weak)) long iwl_dbg_tlv_load_bin(void) { return 0; }
-__attribute__((weak)) long iwl_dbg_tlv_free(void) { return 0; }
-__attribute__((weak)) long iwl_dbg_tlv_alloc(void) { return 0; }
-__attribute__((weak)) long iwl_dbg_tlv_init_cfg(void) { return 0; }
-__attribute__((weak)) long iwl_dbg_tlv_del_timers(void) { return 0; }
-__attribute__((weak)) long _iwl_dbg_tlv_time_point(void) { return 0; }
-__attribute__((weak)) long iwl_dbg_tlv_init(void) { return 0; }
+__attribute__((weak)) long faux_device_destroy(void) { minios_stub_hit("faux_device_destroy"); return 0; }
+__attribute__((weak)) long finish_wait(void) { minios_stub_hit("finish_wait"); return 0; }
+__attribute__((weak)) long firmware_request_nowarn(void) { minios_stub_hit("firmware_request_nowarn"); return 0; }
+__attribute__((weak)) long flush_delayed_work(void) { minios_stub_hit("flush_delayed_work"); return 0; }
+__attribute__((weak)) long flush_work(void) { minios_stub_hit("flush_work"); return 0; }
+__attribute__((weak)) long for_each_thermal_trip(void) { minios_stub_hit("for_each_thermal_trip"); return 0; }
+__attribute__((weak)) long free_netdev(void) { minios_stub_hit("free_netdev"); return 0; }
+__attribute__((weak)) long free_pages(void) { minios_stub_hit("free_pages"); return 0; }
+__attribute__((weak)) long free_percpu(void) { minios_stub_hit("free_percpu"); return 0; }
+__attribute__((weak)) long gcd(void) { minios_stub_hit("gcd"); return 0; }
+__attribute__((weak)) long get_device(void) { minios_stub_hit("get_device"); return 0; }
+__attribute__((weak)) long get_random_bytes(void) { minios_stub_hit("get_random_bytes"); return 0; }
+__attribute__((weak)) long get_random_u16(void) { minios_stub_hit("get_random_u16"); return 0; }
+__attribute__((weak)) long get_random_u8(void) { minios_stub_hit("get_random_u8"); return 0; }
+__attribute__((weak)) long gro_receive_skb(void) { minios_stub_hit("gro_receive_skb"); return 0; }
+__attribute__((weak)) long hugetlb_optimize_vmemmap_key(void) { minios_stub_hit("hugetlb_optimize_vmemmap_key"); return 0; }
+__attribute__((weak)) long idr_alloc(void) { minios_stub_hit("idr_alloc"); return 0; }
+__attribute__((weak)) long idr_destroy(void) { minios_stub_hit("idr_destroy"); return 0; }
+__attribute__((weak)) long idr_find(void) { minios_stub_hit("idr_find"); return 0; }
+__attribute__((weak)) long idr_for_each(void) { minios_stub_hit("idr_for_each"); return 0; }
+__attribute__((weak)) long idr_get_next(void) { minios_stub_hit("idr_get_next"); return 0; }
+__attribute__((weak)) long idr_remove(void) { minios_stub_hit("idr_remove"); return 0; }
+__attribute__((weak)) long init_net(void) { minios_stub_hit("init_net"); return 0; }
+__attribute__((weak)) long init_uts_ns(void) { minios_stub_hit("init_uts_ns"); return 0; }
+__attribute__((weak)) long init_wait_entry(void) { minios_stub_hit("init_wait_entry"); return 0; }
+__attribute__((weak)) long ip_send_check(void) { minios_stub_hit("ip_send_check"); return 0; }
+__attribute__((weak)) long ipv6_ext_hdr(void) { minios_stub_hit("ipv6_ext_hdr"); return 0; }
+__attribute__((weak)) long is_acpi_device_node(void) { minios_stub_hit("is_acpi_device_node"); return 0; }
+__attribute__((weak)) long is_vmalloc_addr(void) { minios_stub_hit("is_vmalloc_addr"); return 0; }
+__attribute__((weak)) long iwl_mvm_ftm_abort(void) { minios_stub_hit("iwl_mvm_ftm_abort"); return 0; }
+__attribute__((weak)) long iwl_mvm_ftm_initiator_smooth_config(void) { minios_stub_hit("iwl_mvm_ftm_initiator_smooth_config"); return 0; }
+__attribute__((weak)) long iwl_mvm_ftm_initiator_smooth_stop(void) { minios_stub_hit("iwl_mvm_ftm_initiator_smooth_stop"); return 0; }
+__attribute__((weak)) long iwl_mvm_ftm_lc_notif(void) { minios_stub_hit("iwl_mvm_ftm_lc_notif"); return 0; }
+__attribute__((weak)) long iwl_mvm_ftm_range_resp(void) { minios_stub_hit("iwl_mvm_ftm_range_resp"); return 0; }
+__attribute__((weak)) long iwl_mvm_ftm_responder_clear(void) { minios_stub_hit("iwl_mvm_ftm_responder_clear"); return 0; }
+__attribute__((weak)) long iwl_mvm_ftm_responder_stats(void) { minios_stub_hit("iwl_mvm_ftm_responder_stats"); return 0; }
+__attribute__((weak)) long iwl_mvm_ftm_restart(void) { minios_stub_hit("iwl_mvm_ftm_restart"); return 0; }
+__attribute__((weak)) long iwl_mvm_ftm_restart_responder(void) { minios_stub_hit("iwl_mvm_ftm_restart_responder"); return 0; }
+__attribute__((weak)) long iwl_mvm_ftm_start(void) { minios_stub_hit("iwl_mvm_ftm_start"); return 0; }
+__attribute__((weak)) long iwl_mvm_ftm_start_responder(void) { minios_stub_hit("iwl_mvm_ftm_start_responder"); return 0; }
+__attribute__((weak)) long iwl_pci_find_dev_info(void) { minios_stub_hit("iwl_pci_find_dev_info"); return 0; }
+__attribute__((weak)) long iwl_pci_register_driver(void) { minios_stub_hit("iwl_pci_register_driver"); return 0; }
+__attribute__((weak)) long iwl_pci_unregister_driver(void) { minios_stub_hit("iwl_pci_unregister_driver"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_dsbr(void) { minios_stub_hit("iwl_uefi_get_dsbr"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_dsm(void) { minios_stub_hit("iwl_uefi_get_dsm"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_eckv(void) { minios_stub_hit("iwl_uefi_get_eckv"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_ewrd_table(void) { minios_stub_hit("iwl_uefi_get_ewrd_table"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_mcc(void) { minios_stub_hit("iwl_uefi_get_mcc"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_phy_filters(void) { minios_stub_hit("iwl_uefi_get_phy_filters"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_pnvm(void) { minios_stub_hit("iwl_uefi_get_pnvm"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_ppag_table(void) { minios_stub_hit("iwl_uefi_get_ppag_table"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_pwr_limit(void) { minios_stub_hit("iwl_uefi_get_pwr_limit"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_reduced_power(void) { minios_stub_hit("iwl_uefi_get_reduced_power"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_sgom_table(void) { minios_stub_hit("iwl_uefi_get_sgom_table"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_step_table(void) { minios_stub_hit("iwl_uefi_get_step_table"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_tas_table(void) { minios_stub_hit("iwl_uefi_get_tas_table"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_uats_table(void) { minios_stub_hit("iwl_uefi_get_uats_table"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_wbem(void) { minios_stub_hit("iwl_uefi_get_wbem"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_wgds_table(void) { minios_stub_hit("iwl_uefi_get_wgds_table"); return 0; }
+__attribute__((weak)) long iwl_uefi_get_wrds_table(void) { minios_stub_hit("iwl_uefi_get_wrds_table"); return 0; }
+__attribute__((weak)) long iwl_uefi_handle_tlv_mem_desc(void) { minios_stub_hit("iwl_uefi_handle_tlv_mem_desc"); return 0; }
+__attribute__((weak)) long iwl_uefi_reduce_power_parse(void) { minios_stub_hit("iwl_uefi_reduce_power_parse"); return 0; }
+__attribute__((weak)) long jiffies_to_msecs(void) { minios_stub_hit("jiffies_to_msecs"); return 0; }
+__attribute__((weak)) long jiffies_to_usecs(void) { minios_stub_hit("jiffies_to_usecs"); return 0; }
+__attribute__((weak)) long kasprintf(void) { minios_stub_hit("kasprintf"); return 0; }
+__attribute__((weak)) long kernel_param_lock(void) { minios_stub_hit("kernel_param_lock"); return 0; }
+__attribute__((weak)) long kernel_param_unlock(void) { minios_stub_hit("kernel_param_unlock"); return 0; }
+__attribute__((weak)) long key_put(void) { minios_stub_hit("key_put"); return 0; }
+__attribute__((weak)) long keyring_alloc(void) { minios_stub_hit("keyring_alloc"); return 0; }
+__attribute__((weak)) long kfree_skb_list_reason(void) { minios_stub_hit("kfree_skb_list_reason"); return 0; }
+__attribute__((weak)) long kmalloc_caches(void) { minios_stub_hit("kmalloc_caches"); return 0; }
+__attribute__((weak)) long kmem_cache_alloc_noprof(void) { minios_stub_hit("kmem_cache_alloc_noprof"); return 0; }
+__attribute__((weak)) long kmemdup_array(void) { minios_stub_hit("kmemdup_array"); return 0; }
+__attribute__((weak)) long kmemdup_noprof(void) { minios_stub_hit("kmemdup_noprof"); return 0; }
+__attribute__((weak)) long kobject_uevent_env(void) { minios_stub_hit("kobject_uevent_env"); return 0; }
+__attribute__((weak)) long krealloc_noprof(void) { minios_stub_hit("krealloc_noprof"); return 0; }
+__attribute__((weak)) long ktime_get(void) { minios_stub_hit("ktime_get"); return 0; }
+__attribute__((weak)) long ktime_get_coarse_with_offset(void) { minios_stub_hit("ktime_get_coarse_with_offset"); return 0; }
+__attribute__((weak)) long ktime_get_seconds(void) { minios_stub_hit("ktime_get_seconds"); return 0; }
+__attribute__((weak)) long ktime_get_with_offset(void) { minios_stub_hit("ktime_get_with_offset"); return 0; }
+__attribute__((weak)) long kvfree_call_rcu(void) { minios_stub_hit("kvfree_call_rcu"); return 0; }
+__attribute__((weak)) long kvmemdup(void) { minios_stub_hit("kvmemdup"); return 0; }
+__attribute__((weak)) long led_trigger_blink(void) { minios_stub_hit("led_trigger_blink"); return 0; }
+__attribute__((weak)) long led_trigger_blink_oneshot(void) { minios_stub_hit("led_trigger_blink_oneshot"); return 0; }
+__attribute__((weak)) long led_trigger_event(void) { minios_stub_hit("led_trigger_event"); return 0; }
+__attribute__((weak)) long led_trigger_register(void) { minios_stub_hit("led_trigger_register"); return 0; }
+__attribute__((weak)) long led_trigger_unregister(void) { minios_stub_hit("led_trigger_unregister"); return 0; }
+__attribute__((weak)) long maybe_trace_iwlwifi_dev_rx(void) { minios_stub_hit("maybe_trace_iwlwifi_dev_rx"); return 0; }
+__attribute__((weak)) long memcmp(void) { minios_stub_hit("memcmp"); return 0; }
+__attribute__((weak)) long memmove(void) { minios_stub_hit("memmove"); return 0; }
+__attribute__((weak)) long mod_timer(void) { minios_stub_hit("mod_timer"); return 0; }
+__attribute__((weak)) long module_put(void) { minios_stub_hit("module_put"); return 0; }
+__attribute__((weak)) long msleep(void) { minios_stub_hit("msleep"); return 0; }
+__attribute__((weak)) long mutex_lock(void) { minios_stub_hit("mutex_lock"); return 0; }
+__attribute__((weak)) long mutex_unlock(void) { minios_stub_hit("mutex_unlock"); return 0; }
+__attribute__((weak)) long napi_complete_done(void) { minios_stub_hit("napi_complete_done"); return 0; }
+__attribute__((weak)) long napi_disable(void) { minios_stub_hit("napi_disable"); return 0; }
+__attribute__((weak)) long napi_enable(void) { minios_stub_hit("napi_enable"); return 0; }
+__attribute__((weak)) long napi_schedule_prep(void) { minios_stub_hit("napi_schedule_prep"); return 0; }
+__attribute__((weak)) long net_ns_type_operations(void) { minios_stub_hit("net_ns_type_operations"); return 0; }
+__attribute__((weak)) long net_ratelimit(void) { minios_stub_hit("net_ratelimit"); return 0; }
+__attribute__((weak)) long netdev_err(void) { minios_stub_hit("netdev_err"); return 0; }
+__attribute__((weak)) long netdev_info(void) { minios_stub_hit("netdev_info"); return 0; }
+__attribute__((weak)) long netdev_rss_key_fill(void) { minios_stub_hit("netdev_rss_key_fill"); return 0; }
+__attribute__((weak)) long netdev_set_default_ethtool_ops(void) { minios_stub_hit("netdev_set_default_ethtool_ops"); return 0; }
+__attribute__((weak)) long netif_carrier_off(void) { minios_stub_hit("netif_carrier_off"); return 0; }
+__attribute__((weak)) long netif_carrier_on(void) { minios_stub_hit("netif_carrier_on"); return 0; }
+__attribute__((weak)) long netif_napi_add_weight_locked(void) { minios_stub_hit("netif_napi_add_weight_locked"); return 0; }
+__attribute__((weak)) long netif_receive_skb(void) { minios_stub_hit("netif_receive_skb"); return 0; }
+__attribute__((weak)) long netif_receive_skb_list(void) { minios_stub_hit("netif_receive_skb_list"); return 0; }
+__attribute__((weak)) long netif_rx(void) { minios_stub_hit("netif_rx"); return 0; }
+__attribute__((weak)) long netlink_unicast(void) { minios_stub_hit("netlink_unicast"); return 0; }
+__attribute__((weak)) long nl80211_build_scan_msg(void) { minios_stub_hit("nl80211_build_scan_msg"); return 0; }
+__attribute__((weak)) long nl80211_common_reg_change_event(void) { minios_stub_hit("nl80211_common_reg_change_event"); return 0; }
+__attribute__((weak)) long nl80211_exit(void) { minios_stub_hit("nl80211_exit"); return 0; }
+__attribute__((weak)) long nl80211_init(void) { minios_stub_hit("nl80211_init"); return 0; }
+__attribute__((weak)) long nl80211_michael_mic_failure(void) { minios_stub_hit("nl80211_michael_mic_failure"); return 0; }
+__attribute__((weak)) long nl80211_mlo_reconf_add_done(void) { minios_stub_hit("nl80211_mlo_reconf_add_done"); return 0; }
+__attribute__((weak)) long nl80211_notify_iface(void) { minios_stub_hit("nl80211_notify_iface"); return 0; }
+__attribute__((weak)) long nl80211_notify_wiphy(void) { minios_stub_hit("nl80211_notify_wiphy"); return 0; }
+__attribute__((weak)) long nl80211_parse_chandef(void) { minios_stub_hit("nl80211_parse_chandef"); return 0; }
+__attribute__((weak)) long nl80211_parse_random_mac(void) { minios_stub_hit("nl80211_parse_random_mac"); return 0; }
+__attribute__((weak)) long nl80211_put_sta_rate(void) { minios_stub_hit("nl80211_put_sta_rate"); return 0; }
+__attribute__((weak)) long nl80211_radar_notify(void) { minios_stub_hit("nl80211_radar_notify"); return 0; }
+__attribute__((weak)) long nl80211_send_ap_stopped(void) { minios_stub_hit("nl80211_send_ap_stopped"); return 0; }
+__attribute__((weak)) long nl80211_send_assoc_timeout(void) { minios_stub_hit("nl80211_send_assoc_timeout"); return 0; }
+__attribute__((weak)) long nl80211_send_auth_timeout(void) { minios_stub_hit("nl80211_send_auth_timeout"); return 0; }
+__attribute__((weak)) long nl80211_send_beacon_hint_event(void) { minios_stub_hit("nl80211_send_beacon_hint_event"); return 0; }
+__attribute__((weak)) long nl80211_send_connect_result(void) { minios_stub_hit("nl80211_send_connect_result"); return 0; }
+__attribute__((weak)) long nl80211_send_deauth(void) { minios_stub_hit("nl80211_send_deauth"); return 0; }
+__attribute__((weak)) long nl80211_send_disassoc(void) { minios_stub_hit("nl80211_send_disassoc"); return 0; }
+__attribute__((weak)) long nl80211_send_disconnected(void) { minios_stub_hit("nl80211_send_disconnected"); return 0; }
+__attribute__((weak)) long nl80211_send_ibss_bssid(void) { minios_stub_hit("nl80211_send_ibss_bssid"); return 0; }
+__attribute__((weak)) long nl80211_send_mgmt(void) { minios_stub_hit("nl80211_send_mgmt"); return 0; }
+__attribute__((weak)) long nl80211_send_port_authorized(void) { minios_stub_hit("nl80211_send_port_authorized"); return 0; }
+__attribute__((weak)) long nl80211_send_roamed(void) { minios_stub_hit("nl80211_send_roamed"); return 0; }
+__attribute__((weak)) long nl80211_send_rx_assoc(void) { minios_stub_hit("nl80211_send_rx_assoc"); return 0; }
+__attribute__((weak)) long nl80211_send_rx_auth(void) { minios_stub_hit("nl80211_send_rx_auth"); return 0; }
+__attribute__((weak)) long nl80211_send_scan_msg(void) { minios_stub_hit("nl80211_send_scan_msg"); return 0; }
+__attribute__((weak)) long nl80211_send_scan_start(void) { minios_stub_hit("nl80211_send_scan_start"); return 0; }
+__attribute__((weak)) long nl80211_send_sched_scan(void) { minios_stub_hit("nl80211_send_sched_scan"); return 0; }
+__attribute__((weak)) long nl80211hdr_put(void) { minios_stub_hit("nl80211hdr_put"); return 0; }
+__attribute__((weak)) long nla_find(void) { minios_stub_hit("nla_find"); return 0; }
+__attribute__((weak)) long nla_put(void) { minios_stub_hit("nla_put"); return 0; }
+__attribute__((weak)) long nla_put_64bit(void) { minios_stub_hit("nla_put_64bit"); return 0; }
+__attribute__((weak)) long ns_to_timespec64(void) { minios_stub_hit("ns_to_timespec64"); return 0; }
+__attribute__((weak)) long pci_dev_get(void) { minios_stub_hit("pci_dev_get"); return 0; }
+__attribute__((weak)) long pci_dev_put(void) { minios_stub_hit("pci_dev_put"); return 0; }
+__attribute__((weak)) long pci_disable_link_state(void) { minios_stub_hit("pci_disable_link_state"); return 0; }
+__attribute__((weak)) long pci_enable_msi(void) { minios_stub_hit("pci_enable_msi"); return 0; }
+__attribute__((weak)) long pci_enable_msix_range(void) { minios_stub_hit("pci_enable_msix_range"); return 0; }
+__attribute__((weak)) long pci_find_ext_capability(void) { minios_stub_hit("pci_find_ext_capability"); return 0; }
+__attribute__((weak)) long pci_get_device(void) { minios_stub_hit("pci_get_device"); return 0; }
+__attribute__((weak)) long pci_get_slot(void) { minios_stub_hit("pci_get_slot"); return 0; }
+__attribute__((weak)) long pci_lock_rescan_remove(void) { minios_stub_hit("pci_lock_rescan_remove"); return 0; }
+__attribute__((weak)) long pci_match_id(void) { minios_stub_hit("pci_match_id"); return 0; }
+__attribute__((weak)) long pci_pme_capable(void) { minios_stub_hit("pci_pme_capable"); return 0; }
+__attribute__((weak)) long pci_read_config_dword(void) { minios_stub_hit("pci_read_config_dword"); return 0; }
+__attribute__((weak)) long pci_read_config_word(void) { minios_stub_hit("pci_read_config_word"); return 0; }
+__attribute__((weak)) long pci_rescan_bus(void) { minios_stub_hit("pci_rescan_bus"); return 0; }
+__attribute__((weak)) long pci_reset_function(void) { minios_stub_hit("pci_reset_function"); return 0; }
+__attribute__((weak)) long pci_stop_and_remove_bus_device(void) { minios_stub_hit("pci_stop_and_remove_bus_device"); return 0; }
+__attribute__((weak)) long pci_unlock_rescan_remove(void) { minios_stub_hit("pci_unlock_rescan_remove"); return 0; }
+__attribute__((weak)) long pci_write_config_byte(void) { minios_stub_hit("pci_write_config_byte"); return 0; }
+__attribute__((weak)) long pci_write_config_word(void) { minios_stub_hit("pci_write_config_word"); return 0; }
+__attribute__((weak)) long pcie_capability_read_word(void) { minios_stub_hit("pcie_capability_read_word"); return 0; }
+__attribute__((weak)) long pcpu_alloc_noprof(void) { minios_stub_hit("pcpu_alloc_noprof"); return 0; }
+__attribute__((weak)) long phys_base(void) { minios_stub_hit("phys_base"); return 0; }
+__attribute__((weak)) long pm_wakeup_dev_event(void) { minios_stub_hit("pm_wakeup_dev_event"); return 0; }
+__attribute__((weak)) long prepare_to_wait_event(void) { minios_stub_hit("prepare_to_wait_event"); return 0; }
+__attribute__((weak)) long print_hex_dump(void) { minios_stub_hit("print_hex_dump"); return 0; }
+__attribute__((weak)) long pskb_expand_head(void) { minios_stub_hit("pskb_expand_head"); return 0; }
+__attribute__((weak)) long ptp_clock_index(void) { minios_stub_hit("ptp_clock_index"); return 0; }
+__attribute__((weak)) long ptp_clock_register(void) { minios_stub_hit("ptp_clock_register"); return 0; }
+__attribute__((weak)) long ptp_clock_unregister(void) { minios_stub_hit("ptp_clock_unregister"); return 0; }
+__attribute__((weak)) long put_device(void) { minios_stub_hit("put_device"); return 0; }
+__attribute__((weak)) long queue_delayed_work_on(void) { minios_stub_hit("queue_delayed_work_on"); return 0; }
+__attribute__((weak)) long queue_work_on(void) { minios_stub_hit("queue_work_on"); return 0; }
+__attribute__((weak)) long rb_erase(void) { minios_stub_hit("rb_erase"); return 0; }
+__attribute__((weak)) long rb_insert_color(void) { minios_stub_hit("rb_insert_color"); return 0; }
+__attribute__((weak)) long rcu_barrier(void) { minios_stub_hit("rcu_barrier"); return 0; }
+__attribute__((weak)) long refcount_warn_saturate(void) { minios_stub_hit("refcount_warn_saturate"); return 0; }
+__attribute__((weak)) long register_inet6addr_notifier(void) { minios_stub_hit("register_inet6addr_notifier"); return 0; }
+__attribute__((weak)) long register_inetaddr_notifier(void) { minios_stub_hit("register_inetaddr_notifier"); return 0; }
+__attribute__((weak)) long register_pernet_device(void) { minios_stub_hit("register_pernet_device"); return 0; }
+__attribute__((weak)) long release_firmware(void) { minios_stub_hit("release_firmware"); return 0; }
+__attribute__((weak)) long request_firmware(void) { minios_stub_hit("request_firmware"); return 0; }
+__attribute__((weak)) long request_firmware_nowait(void) { minios_stub_hit("request_firmware_nowait"); return 0; }
+__attribute__((weak)) long rfkill_alloc(void) { minios_stub_hit("rfkill_alloc"); return 0; }
+__attribute__((weak)) long rfkill_blocked(void) { minios_stub_hit("rfkill_blocked"); return 0; }
+__attribute__((weak)) long rfkill_destroy(void) { minios_stub_hit("rfkill_destroy"); return 0; }
+__attribute__((weak)) long rfkill_register(void) { minios_stub_hit("rfkill_register"); return 0; }
+__attribute__((weak)) long rfkill_resume_polling(void) { minios_stub_hit("rfkill_resume_polling"); return 0; }
+__attribute__((weak)) long rfkill_set_hw_state_reason(void) { minios_stub_hit("rfkill_set_hw_state_reason"); return 0; }
+__attribute__((weak)) long rfkill_soft_blocked(void) { minios_stub_hit("rfkill_soft_blocked"); return 0; }
+__attribute__((weak)) long rfkill_unregister(void) { minios_stub_hit("rfkill_unregister"); return 0; }
+__attribute__((weak)) long rhashtable_free_and_destroy(void) { minios_stub_hit("rhashtable_free_and_destroy"); return 0; }
+__attribute__((weak)) long rhashtable_insert_slow(void) { minios_stub_hit("rhashtable_insert_slow"); return 0; }
+__attribute__((weak)) long rhltable_init_noprof(void) { minios_stub_hit("rhltable_init_noprof"); return 0; }
+__attribute__((weak)) long rht_bucket_nested(void) { minios_stub_hit("rht_bucket_nested"); return 0; }
+__attribute__((weak)) long rht_bucket_nested_insert(void) { minios_stub_hit("rht_bucket_nested_insert"); return 0; }
+__attribute__((weak)) long round_jiffies(void) { minios_stub_hit("round_jiffies"); return 0; }
+__attribute__((weak)) long round_jiffies_relative(void) { minios_stub_hit("round_jiffies_relative"); return 0; }
+__attribute__((weak)) long round_jiffies_up(void) { minios_stub_hit("round_jiffies_up"); return 0; }
+__attribute__((weak)) long rtnl_lock(void) { minios_stub_hit("rtnl_lock"); return 0; }
+__attribute__((weak)) long rtnl_unlock(void) { minios_stub_hit("rtnl_unlock"); return 0; }
+__attribute__((weak)) long schedule(void) { minios_stub_hit("schedule"); return 0; }
+__attribute__((weak)) long scnprintf(void) { minios_stub_hit("scnprintf"); return 0; }
+__attribute__((weak)) long sg_init_one(void) { minios_stub_hit("sg_init_one"); return 0; }
+__attribute__((weak)) long sg_init_table(void) { minios_stub_hit("sg_init_table"); return 0; }
+__attribute__((weak)) long sg_nents(void) { minios_stub_hit("sg_nents"); return 0; }
+__attribute__((weak)) long sg_pcopy_from_buffer(void) { minios_stub_hit("sg_pcopy_from_buffer"); return 0; }
+__attribute__((weak)) long shipped_regdb_certs(void) { minios_stub_hit("shipped_regdb_certs"); return 0; }
+__attribute__((weak)) long shipped_regdb_certs_len(void) { minios_stub_hit("shipped_regdb_certs_len"); return 0; }
+__attribute__((weak)) long sized_strscpy(void) { minios_stub_hit("sized_strscpy"); return 0; }
+__attribute__((weak)) long sk_skb_reason_drop(void) { minios_stub_hit("sk_skb_reason_drop"); return 0; }
+__attribute__((weak)) long skb_add_rx_frag_netmem(void) { minios_stub_hit("skb_add_rx_frag_netmem"); return 0; }
+__attribute__((weak)) long skb_checksum_help(void) { minios_stub_hit("skb_checksum_help"); return 0; }
+__attribute__((weak)) long skb_clone(void) { minios_stub_hit("skb_clone"); return 0; }
+__attribute__((weak)) long skb_clone_sk(void) { minios_stub_hit("skb_clone_sk"); return 0; }
+__attribute__((weak)) long skb_complete_wifi_ack(void) { minios_stub_hit("skb_complete_wifi_ack"); return 0; }
+__attribute__((weak)) long skb_copy(void) { minios_stub_hit("skb_copy"); return 0; }
+__attribute__((weak)) long skb_copy_bits(void) { minios_stub_hit("skb_copy_bits"); return 0; }
+__attribute__((weak)) long skb_copy_expand(void) { minios_stub_hit("skb_copy_expand"); return 0; }
+__attribute__((weak)) long skb_csum_hwoffload_help(void) { minios_stub_hit("skb_csum_hwoffload_help"); return 0; }
+__attribute__((weak)) long skb_dequeue(void) { minios_stub_hit("skb_dequeue"); return 0; }
+__attribute__((weak)) long skb_ensure_writable(void) { minios_stub_hit("skb_ensure_writable"); return 0; }
+__attribute__((weak)) long skb_pull(void) { minios_stub_hit("skb_pull"); return 0; }
+__attribute__((weak)) long skb_push(void) { minios_stub_hit("skb_push"); return 0; }
+__attribute__((weak)) long skb_put(void) { minios_stub_hit("skb_put"); return 0; }
+__attribute__((weak)) long skb_queue_head(void) { minios_stub_hit("skb_queue_head"); return 0; }
+__attribute__((weak)) long skb_queue_purge_reason(void) { minios_stub_hit("skb_queue_purge_reason"); return 0; }
+__attribute__((weak)) long skb_queue_tail(void) { minios_stub_hit("skb_queue_tail"); return 0; }
+__attribute__((weak)) long skb_to_sgvec(void) { minios_stub_hit("skb_to_sgvec"); return 0; }
+__attribute__((weak)) long skb_trim(void) { minios_stub_hit("skb_trim"); return 0; }
+__attribute__((weak)) long snprintf(void) { minios_stub_hit("snprintf"); return 0; }
+__attribute__((weak)) long sock_release(void) { minios_stub_hit("sock_release"); return 0; }
+__attribute__((weak)) long sort(void) { minios_stub_hit("sort"); return 0; }
+__attribute__((weak)) long sprintf(void) { minios_stub_hit("sprintf"); return 0; }
+__attribute__((weak)) long sscanf(void) { minios_stub_hit("sscanf"); return 0; }
+__attribute__((weak)) long strnlen(void) { minios_stub_hit("strnlen"); return 0; }
+__attribute__((weak)) long synchronize_irq(void) { minios_stub_hit("synchronize_irq"); return 0; }
+__attribute__((weak)) long synchronize_net(void) { minios_stub_hit("synchronize_net"); return 0; }
+__attribute__((weak)) long sysfs_create_link(void) { minios_stub_hit("sysfs_create_link"); return 0; }
+__attribute__((weak)) long sysfs_remove_link(void) { minios_stub_hit("sysfs_remove_link"); return 0; }
+__attribute__((weak)) long system_freezable_wq(void) { minios_stub_hit("system_freezable_wq"); return 0; }
+__attribute__((weak)) long system_power_efficient_wq(void) { minios_stub_hit("system_power_efficient_wq"); return 0; }
+__attribute__((weak)) long system_wq(void) { minios_stub_hit("system_wq"); return 0; }
+__attribute__((weak)) long tasklet_kill(void) { minios_stub_hit("tasklet_kill"); return 0; }
+__attribute__((weak)) long tasklet_setup(void) { minios_stub_hit("tasklet_setup"); return 0; }
+__attribute__((weak)) long tasklet_unlock_wait(void) { minios_stub_hit("tasklet_unlock_wait"); return 0; }
+__attribute__((weak)) long thermal_cooling_device_register(void) { minios_stub_hit("thermal_cooling_device_register"); return 0; }
+__attribute__((weak)) long thermal_cooling_device_unregister(void) { minios_stub_hit("thermal_cooling_device_unregister"); return 0; }
+__attribute__((weak)) long thermal_zone_device_enable(void) { minios_stub_hit("thermal_zone_device_enable"); return 0; }
+__attribute__((weak)) long thermal_zone_device_priv(void) { minios_stub_hit("thermal_zone_device_priv"); return 0; }
+__attribute__((weak)) long thermal_zone_device_register_with_trips(void) { minios_stub_hit("thermal_zone_device_register_with_trips"); return 0; }
+__attribute__((weak)) long thermal_zone_device_unregister(void) { minios_stub_hit("thermal_zone_device_unregister"); return 0; }
+__attribute__((weak)) long thermal_zone_device_update(void) { minios_stub_hit("thermal_zone_device_update"); return 0; }
+__attribute__((weak)) long this_cpu_off(void) { minios_stub_hit("this_cpu_off"); return 0; }
+__attribute__((weak)) long timer_delete(void) { minios_stub_hit("timer_delete"); return 0; }
+__attribute__((weak)) long timer_delete_sync(void) { minios_stub_hit("timer_delete_sync"); return 0; }
+__attribute__((weak)) long timer_init_key(void) { minios_stub_hit("timer_init_key"); return 0; }
+__attribute__((weak)) long timer_shutdown_sync(void) { minios_stub_hit("timer_shutdown_sync"); return 0; }
+__attribute__((weak)) long try_module_get(void) { minios_stub_hit("try_module_get"); return 0; }
+__attribute__((weak)) long tso_build_data(void) { minios_stub_hit("tso_build_data"); return 0; }
+__attribute__((weak)) long tso_build_hdr(void) { minios_stub_hit("tso_build_hdr"); return 0; }
+__attribute__((weak)) long tso_start(void) { minios_stub_hit("tso_start"); return 0; }
+__attribute__((weak)) long unregister_inet6addr_notifier(void) { minios_stub_hit("unregister_inet6addr_notifier"); return 0; }
+__attribute__((weak)) long unregister_inetaddr_notifier(void) { minios_stub_hit("unregister_inetaddr_notifier"); return 0; }
+__attribute__((weak)) long unregister_netdevice_queue(void) { minios_stub_hit("unregister_netdevice_queue"); return 0; }
+__attribute__((weak)) long unregister_pernet_device(void) { minios_stub_hit("unregister_pernet_device"); return 0; }
+__attribute__((weak)) long usleep_range_state(void) { minios_stub_hit("usleep_range_state"); return 0; }
+__attribute__((weak)) long verify_pkcs7_signature(void) { minios_stub_hit("verify_pkcs7_signature"); return 0; }
+__attribute__((weak)) long vmalloc_noprof(void) { minios_stub_hit("vmalloc_noprof"); return 0; }
+__attribute__((weak)) long vsnprintf(void) { minios_stub_hit("vsnprintf"); return 0; }
+__attribute__((weak)) long vzalloc_noprof(void) { minios_stub_hit("vzalloc_noprof"); return 0; }
+__attribute__((weak)) long wait_for_completion(void) { minios_stub_hit("wait_for_completion"); return 0; }
+__attribute__((weak)) long x509_load_certificate_list(void) { minios_stub_hit("x509_load_certificate_list"); return 0; }
+__attribute__((weak)) long iwl_dbg_tlv_load_bin(void) { minios_stub_hit("iwl_dbg_tlv_load_bin"); return 0; }
+__attribute__((weak)) long iwl_dbg_tlv_free(void) { minios_stub_hit("iwl_dbg_tlv_free"); return 0; }
+__attribute__((weak)) long iwl_dbg_tlv_alloc(void) { minios_stub_hit("iwl_dbg_tlv_alloc"); return 0; }
+__attribute__((weak)) long iwl_dbg_tlv_init_cfg(void) { minios_stub_hit("iwl_dbg_tlv_init_cfg"); return 0; }
+__attribute__((weak)) long iwl_dbg_tlv_del_timers(void) { minios_stub_hit("iwl_dbg_tlv_del_timers"); return 0; }
+__attribute__((weak)) long _iwl_dbg_tlv_time_point(void) { minios_stub_hit("_iwl_dbg_tlv_time_point"); return 0; }
+__attribute__((weak)) long iwl_dbg_tlv_init(void) { minios_stub_hit("iwl_dbg_tlv_init"); return 0; }

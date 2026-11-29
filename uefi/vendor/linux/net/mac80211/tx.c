@@ -1433,6 +1433,17 @@ static void ieee80211_txq_enqueue(struct ieee80211_local *local,
 				  struct txq_info *txqi,
 				  struct sk_buff *skb)
 {
+	{
+		extern void klog(const char *fmt, ...);
+		static int enq_logs;
+
+		if (enq_logs < 10) {
+			enq_logs++;
+			klog("TXQ_ENQ: txqi=%p len=%u backlog=%u\n", (void *)txqi,
+			     skb->len, (unsigned)txqi->tin.backlog_packets);
+		}
+	}
+
 	struct fq *fq = &local->fq;
 	struct fq_tin *tin = &txqi->tin;
 	u32 flow_idx;
@@ -1749,6 +1760,16 @@ static bool __ieee80211_tx(struct ieee80211_local *local,
 
 	skb = skb_peek(skbs);
 	info = IEEE80211_SKB_CB(skb);
+	{
+		extern void klog(const char *fmt, ...);
+		static int mactx_logs;
+
+		if (mactx_logs < 20) {
+			mactx_logs++;
+			klog("MACTX: len=%u fc=0x%04x\n", skb->len,
+			     ((struct ieee80211_hdr *)skb->data)->frame_control);
+		}
+	}
 	sdata = vif_to_sdata(info->control.vif);
 	if (sta && !sta->uploaded)
 		sta = NULL;
@@ -3797,6 +3818,17 @@ static bool ieee80211_xmit_fast(struct ieee80211_sub_if_data *sdata,
 struct sk_buff *ieee80211_tx_dequeue(struct ieee80211_hw *hw,
 				     struct ieee80211_txq *txq)
 {
+	{
+		extern void klog(const char *fmt, ...);
+		static int deq_logs;
+
+		if (deq_logs < 10) {
+			deq_logs++;
+			klog("TXQ_DEQ: txq=%p sta=%p\n", (void *)txq,
+			     (void *)(txq ? txq->sta : 0));
+		}
+	}
+
 	struct ieee80211_local *local = hw_to_local(hw);
 	struct txq_info *txqi = container_of(txq, struct txq_info, txq);
 	struct ieee80211_hdr *hdr;
@@ -3813,6 +3845,17 @@ struct sk_buff *ieee80211_tx_dequeue(struct ieee80211_hw *hw,
 
 	WARN_ON_ONCE(softirq_count() == 0);
 
+	{
+		extern void klog(const char *fmt, ...);
+		static int air_logs;
+
+		if (air_logs < 6) {
+			air_logs++;
+			klog("TXQ_DEQ2: airtime=%d q=%d\n",
+			     (int)ieee80211_txq_airtime_check(hw, txq),
+			     (int)vif->hw_queue[txq->ac]);
+		}
+	}
 	if (!ieee80211_txq_airtime_check(hw, txq))
 		return NULL;
 
@@ -3822,6 +3865,10 @@ begin:
 	spin_unlock_irqrestore(&local->queue_stop_reason_lock, flags);
 
 	if (unlikely(q_stopped)) {
+		extern void klog(const char *fmt, ...);
+
+		klog("TXQ_DEQ3: q_stopped q=%d reasons=0x%lx\n", q,
+		     (unsigned long)local->queue_stop_reasons[q]);
 		/* mark for waking later */
 		set_bit(IEEE80211_TXQ_DIRTY, &txqi->flags);
 		return NULL;

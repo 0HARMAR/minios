@@ -932,6 +932,27 @@ static int iwl_mvm_start_post_nvm(struct iwl_mvm *mvm)
 	struct iwl_mvm_csme_conn_info *csme_conn_info __maybe_unused;
 	int ret;
 
+	if (mvm->nvm_data) {
+		struct iwl_nvm_data *n = mvm->nvm_data;
+		extern void klog(const char *fmt, ...);
+
+		klog("NVM: 11n=%d 11ac=%d 11ax=%d 24g=%d 52g=%d tx=0x%x rx=0x%x n24=%d n52=%d ht24=%d ht52=%d\n",
+		     (int)n->sku_cap_11n_enable, (int)n->sku_cap_11ac_enable,
+		     (int)n->sku_cap_11ax_enable,
+		     (int)n->sku_cap_band_24ghz_enable,
+		     (int)n->sku_cap_band_52ghz_enable,
+		     (unsigned)n->valid_tx_ant, (unsigned)n->valid_rx_ant,
+		     (int)n->bands[NL80211_BAND_2GHZ].n_channels,
+		     (int)n->bands[NL80211_BAND_5GHZ].n_channels,
+		     (int)n->bands[NL80211_BAND_2GHZ].ht_cap.ht_supported,
+		     (int)n->bands[NL80211_BAND_5GHZ].ht_cap.ht_supported);
+		klog("NVM2: cfg=%p ht40=0x%x dis11n=0x%x sku11n=%d\n",
+		     (void *)mvm->trans->cfg,
+		     (unsigned)mvm->trans->cfg->ht_params.ht40_bands,
+		     (unsigned)iwlwifi_mod_params.disable_11n,
+		     (int)n->sku_cap_11n_enable);
+	}
+
 	iwl_mvm_toggle_tx_ant(mvm, &mvm->mgmt_last_antenna_idx);
 
 	ret = iwl_mvm_mac_setup_register(mvm);

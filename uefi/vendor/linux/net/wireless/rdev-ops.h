@@ -530,6 +530,11 @@ static inline int rdev_connect(struct cfg80211_registered_device *rdev,
 	trace_rdev_connect(&rdev->wiphy, dev, sme);
 	ret = rdev->ops->connect(&rdev->wiphy, dev, sme);
 	trace_rdev_return_int(&rdev->wiphy, ret);
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("RDV_CONNECT: ret=%d\n", ret);
+	}
 	return ret;
 }
 

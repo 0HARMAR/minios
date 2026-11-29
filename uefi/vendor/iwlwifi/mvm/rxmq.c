@@ -99,6 +99,47 @@ static int iwl_mvm_create_skb(struct iwl_mvm *mvm, struct sk_buff *skb,
 	u8 mic_crc_len = u8_get_bits(desc->mac_flags1,
 				     IWL_RX_MPDU_MFLG1_MIC_CRC_LEN_MASK) << 1;
 
+	{
+		extern void klog(const char *fmt, ...);
+		static int cre_logs;
+
+		if (cre_logs < 2) {
+			const u8 *ie = (const u8 *)hdr + 24;
+			int ielen = (int)len - 24;
+			int off = 0, n;
+
+			cre_logs++;
+			{
+				const u8 *b = (const u8 *)hdr;
+
+				if (len >= 48)
+					klog("IEWALK: raw %02x %02x %02x %02x %02x %02x %02x %02x | %02x %02x %02x %02x %02x %02x %02x %02x | %02x %02x %02x %02x %02x %02x %02x %02x | %02x %02x %02x %02x %02x %02x %02x %02x\n",
+					     b[0],b[1],b[2],b[3],b[4],b[5],b[6],b[7],
+					     b[8],b[9],b[10],b[11],b[12],b[13],b[14],b[15],
+					     b[16],b[17],b[18],b[19],b[20],b[21],b[22],b[23],
+					     b[24],b[25],b[26],b[27],b[28],b[29],b[30],b[31]);
+			}
+			klog("IEWALK: len=%u ielen=%d mic_crc=%u mflg1=0x%02x fcs_hw=%d\n",
+			     len, ielen, mic_crc_len, desc->mac_flags1,
+			     (int)ieee80211_hw_check(mvm->hw, RX_INCLUDES_FCS));
+			for (n = 0; n < 16 && off + 2 <= ielen; n++) {
+				u8 id = ie[off], l = ie[off + 1];
+
+				klog("IEWALK: [%d] id=%u len=%u off=%d\n", n, id, l, off);
+				if (off + 2 + l > ielen) {
+					klog("IEWALK: overrun at off=%d need=%d have=%d\n",
+					     off, off + 2 + l, ielen);
+					break;
+				}
+				off += 2 + l;
+			}
+			if (ielen >= 8)
+				klog("IEWALK: tail8 %02x %02x %02x %02x %02x %02x %02x %02x\n",
+				     ie[ielen-8], ie[ielen-7], ie[ielen-6], ie[ielen-5],
+				     ie[ielen-4], ie[ielen-3], ie[ielen-2], ie[ielen-1]);
+		}
+	}
+
 	if (desc->mac_flags2 & IWL_RX_MPDU_MFLG2_PAD) {
 		len -= 2;
 		pad_len = 2;
@@ -243,6 +284,19 @@ static void iwl_mvm_pass_packet_to_mac80211(struct iwl_mvm *mvm,
 		return;
 	}
 
+	{
+		extern void klog(const char *fmt, ...);
+		static int handoff_logs;
+
+		if (handoff_logs < 6) {
+			handoff_logs++;
+			klog("RXHANDOFF: len=%u data_len=%u frags=%u fc=0x%04x freq=%u\n",
+			     skb->len, skb->data_len,
+			     skb_shinfo(skb)->nr_frags,
+			     ((struct ieee80211_hdr *)skb->data)->frame_control,
+			     ((struct ieee80211_rx_status *)IEEE80211_SKB_RXCB(skb))->freq);
+		}
+	}
 	ieee80211_rx_napi(mvm->hw, sta, skb, napi);
 }
 
@@ -2021,6 +2075,17 @@ static void iwl_mvm_rx_fill_status(struct iwl_mvm *mvm,
 
 	rx_status->freq = ieee80211_channel_to_frequency(phy_data->channel,
 							 rx_status->band);
+	{
+		extern void klog(const char *fmt, ...);
+		static int mq_freq_logs;
+
+		if (mq_freq_logs < 4) {
+			mq_freq_logs++;
+			klog("RXMQ: chan=%u band=%u freq=%u len=%u\n",
+			     phy_data->channel, rx_status->band,
+			     rx_status->freq, skb->len);
+		}
+	}
 	iwl_mvm_get_signal_strength(mvm, desc, hdr, rx_status, rate_n_flags,
 				    phy_data->energy_a, phy_data->energy_b);
 
@@ -2104,6 +2169,17 @@ void iwl_mvm_rx_mpdu_mq(struct iwl_mvm *mvm, struct napi_struct *napi,
 	struct iwl_mvm_rx_phy_data phy_data = {};
 	u32 format;
 
+	{
+		extern void klog(const char *fmt, ...);
+		static int mq_entry_logs;
+
+		if (mq_entry_logs < 4) {
+			mq_entry_logs++;
+			klog("RXMQ: entry pkt_len=%u fam=%u\n", pkt_len,
+			     mvm->trans->mac_cfg->device_family);
+		}
+	}
+
 	if (unlikely(test_bit(IWL_MVM_STATUS_IN_HW_RESTART, &mvm->status)))
 		return;
 
@@ -2150,6 +2226,18 @@ void iwl_mvm_rx_mpdu_mq(struct iwl_mvm *mvm, struct napi_struct *napi,
 	format = phy_data.rate_n_flags & RATE_MCS_MOD_TYPE_MSK;
 
 	len = le16_to_cpu(desc->mpdu_len);
+
+	{
+		extern void klog(const char *fmt, ...);
+		static int mq_len_logs;
+
+		if (mq_len_logs < 6) {
+			mq_len_logs++;
+			klog("RXMQ: mpdu_len=%u pkt_len=%u desc_size=%u fc=0x%04x\n",
+			     len, pkt_len, (unsigned)desc_size,
+			     ((struct ieee80211_hdr *)(pkt->data + desc_size))->frame_control);
+		}
+	}
 
 	if (unlikely(len + desc_size > pkt_len)) {
 		IWL_DEBUG_DROP(mvm, "FW lied about packet len\n");
@@ -2270,6 +2358,16 @@ void iwl_mvm_rx_mpdu_mq(struct iwl_mvm *mvm, struct napi_struct *napi,
 	if (iwl_mvm_rx_crypto(mvm, sta, hdr, rx_status, phy_data.phy_info, desc,
 			      le32_to_cpu(pkt->len_n_flags), queue,
 			      &crypt_len)) {
+		{
+			extern void klog(const char *fmt, ...);
+			static int mq_crypto_logs;
+
+			if (mq_crypto_logs < 20) {
+				mq_crypto_logs++;
+				klog("RXMQ: drop crypto fc=0x%04x len=%u\n",
+				     hdr->frame_control, len);
+			}
+		}
 		kfree_skb(skb);
 		goto out;
 	}
@@ -2399,6 +2497,16 @@ void iwl_mvm_rx_mpdu_mq(struct iwl_mvm *mvm, struct napi_struct *napi,
 	}
 
 	if (iwl_mvm_create_skb(mvm, skb, hdr, len, crypt_len, rxb)) {
+		{
+			extern void klog(const char *fmt, ...);
+			static int mq_skb_logs;
+
+			if (mq_skb_logs < 20) {
+				mq_skb_logs++;
+				klog("RXMQ: drop create_skb fc=0x%04x len=%u\n",
+				     hdr->frame_control, len);
+			}
+		}
 		kfree_skb(skb);
 		goto out;
 	}

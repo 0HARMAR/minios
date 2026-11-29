@@ -129,6 +129,15 @@ int iwl_mvm_sta_send_to_fw(struct iwl_mvm *mvm, struct ieee80211_sta *sta,
 			   bool update, unsigned int flags)
 {
 	struct iwl_mvm_sta *mvm_sta = iwl_mvm_sta_from_mac80211(sta);
+
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("SEND_TO_FW: sta_id=%d update=%d flags=0x%x addr=%02x:%02x:%02x:%02x:%02x:%02x\n",
+		     (int)mvm_sta->deflink.sta_id, (int)update, (unsigned)flags,
+		     sta->addr[0], sta->addr[1], sta->addr[2],
+		     sta->addr[3], sta->addr[4], sta->addr[5]);
+	}
 	struct iwl_mvm_add_sta_cmd add_sta_cmd = {
 		.sta_id = mvm_sta->deflink.sta_id,
 		.mac_id_n_color = cpu_to_le32(mvm_sta->mac_id_n_color),

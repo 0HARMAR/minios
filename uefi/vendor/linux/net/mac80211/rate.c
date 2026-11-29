@@ -30,6 +30,12 @@ MODULE_PARM_DESC(ieee80211_default_rc_algo,
 
 void rate_control_rate_init(struct link_sta_info *link_sta)
 {
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("RC_INIT: link_sta=%p\n", (void *)link_sta);
+	}
+
 	struct sta_info *sta = link_sta->sta;
 	struct ieee80211_local *local = sta->sdata->local;
 	struct rate_control_ref *ref = sta->rate_ctrl;
@@ -74,6 +80,12 @@ void rate_control_rate_init(struct link_sta_info *link_sta)
 
 void rate_control_rate_init_all_links(struct sta_info *sta)
 {
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("RC_INIT_ALL: sta=%p rc=%p\n", (void *)sta, (void *)(sta ? sta->rate_ctrl : 0));
+	}
+
 	int link_id;
 
 	for (link_id = 0; link_id < ARRAY_SIZE(sta->link); link_id++) {
@@ -116,6 +128,12 @@ void rate_control_rate_update(struct ieee80211_local *local,
 			      struct link_sta_info *link_sta,
 			      u32 changed)
 {
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("RC_UPDATE: link_sta=%p\n", (void *)link_sta);
+	}
+
 	struct rate_control_ref *ref = local->rate_ctrl;
 	struct sta_info *sta = link_sta->sta;
 	struct ieee80211_sta *ista = &sta->sta;

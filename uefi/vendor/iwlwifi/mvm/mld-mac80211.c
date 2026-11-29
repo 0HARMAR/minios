@@ -680,6 +680,16 @@ static int iwl_mvm_mld_mac_sta_state(struct ieee80211_hw *hw,
 		.mac_ctxt_changed = iwl_mvm_mld_mac_ctxt_changed,
 	};
 
+	{
+		extern void klog(const char *fmt, ...);
+		static int stm_logs;
+
+		if (stm_logs < 8) {
+			stm_logs++;
+			klog("STA_STATE(mld): %d -> %d\n", (int)old_state,
+			     (int)new_state);
+		}
+	}
 	return iwl_mvm_mac_sta_state_common(hw, vif, sta, old_state, new_state,
 					    &callbacks);
 }

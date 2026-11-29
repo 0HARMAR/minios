@@ -1014,9 +1014,21 @@ again:
 	elems = ieee802_11_parse_elems_full(&parse_params);
 	if (!elems)
 		return ERR_PTR(-ENOMEM);
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("DCM: elems=%p\n", (void *)elems);
+	}
+
 
 	ap_mode = ieee80211_determine_ap_chan(sdata, channel, bss->vht_cap_info,
 					      elems, false, conn, ap_chandef);
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("DCM: ap_mode=%d\n", (int)ap_mode);
+	}
+
 
 	/* this should be impossible since parsing depends on our mode */
 	if (WARN_ON(ap_mode > conn->mode)) {
@@ -1034,11 +1046,23 @@ again:
 			 cbss->bssid, ieee80211_conn_mode_str(ap_mode));
 
 	sband = sdata->local->hw.wiphy->bands[channel->band];
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("DCM: sband=%p band=%d\n", (void *)sband, (int)channel->band);
+	}
+
 
 	ieee80211_get_rates(sband, elems->supp_rates, elems->supp_rates_len,
 			    elems->ext_supp_rates, elems->ext_supp_rates_len,
 			    NULL, NULL, unknown_rates_selectors, NULL, NULL,
 			    NULL);
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("DCM: rates done\n");
+	}
+
 
 	switch (channel->band) {
 	case NL80211_BAND_S1GHZ:
@@ -8869,6 +8893,12 @@ static int ieee80211_prep_connection(struct ieee80211_sub_if_data *sdata,
 		have_sta = sta_info_get(sdata, ap_mld_addr);
 		rcu_read_unlock();
 	}
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("PREP: cbss=%p assoc=%d link_id=%d have_sta=%d\n", (void *)cbss, (int)assoc, (int)link_id, (int)have_sta);
+	}
+
 
 	if (mlo && !have_sta &&
 	    WARN_ON(sdata->vif.valid_links || sdata->vif.active_links))
@@ -8877,6 +8907,12 @@ static int ieee80211_prep_connection(struct ieee80211_sub_if_data *sdata,
 	err = ieee80211_vif_set_links(sdata, new_links, 0);
 	if (err)
 		return err;
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("PREP: vif_set_links err=%d\n", err);
+	}
+
 
 	link = sdata_dereference(sdata->link[link_id], sdata);
 	if (WARN_ON(!link)) {
@@ -8907,6 +8943,12 @@ static int ieee80211_prep_connection(struct ieee80211_sub_if_data *sdata,
 			err = -ENOMEM;
 			goto out_err;
 		}
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("PREP: sta_info_alloc=%p\n", (void *)new_sta);
+	}
+
 
 		new_sta->sta.mlo = mlo;
 	}
@@ -8982,7 +9024,13 @@ static int ieee80211_prep_connection(struct ieee80211_sub_if_data *sdata,
 		 * if the settings were changed.
 		 */
 		link->u.mgd.conn = *conn;
+		{
+			extern void klog(const char *fmt, ...);
+
+			klog("PREP: before prep_channel\n");
+		}
 		err = ieee80211_prep_channel(sdata, link, link->link_id, cbss,
+
 					     mlo, &link->u.mgd.conn,
 					     userspace_selectors);
 		if (err) {
@@ -8999,15 +9047,35 @@ static int ieee80211_prep_connection(struct ieee80211_sub_if_data *sdata,
 		 * tell driver about BSSID, basic rates and timing
 		 * this was set up above, before setting the channel
 		 */
+		{
+			extern void klog(const char *fmt, ...);
+
+			klog("PREP: before link_info_change_notify\n");
+		}
 		ieee80211_link_info_change_notify(sdata, link,
 						  BSS_CHANGED_BSSID |
 						  BSS_CHANGED_BASIC_RATES |
 						  BSS_CHANGED_BEACON_INT);
+		{
+			extern void klog(const char *fmt, ...);
+
+			klog("PREP: after link_info_change_notify\n");
+		}
 
 		if (assoc)
 			sta_info_pre_move_state(new_sta, IEEE80211_STA_AUTH);
 
+		{
+			extern void klog(const char *fmt, ...);
+
+			klog("PREP: before sta_info_insert sta=%p\n", (void *)new_sta);
+		}
 		err = sta_info_insert(new_sta);
+		{
+			extern void klog(const char *fmt, ...);
+
+			klog("PREP: after sta_info_insert err=%d\n", err);
+		}
 		new_sta = NULL;
 		if (err) {
 			sdata_info(sdata,

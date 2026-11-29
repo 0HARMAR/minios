@@ -101,6 +101,7 @@ compile_kernel "$HERE/kernel/selftest/mmio_probe.c" "$BUILD/mmio_probe.o"
 compile_kernel "$HERE/kernel/arch/idt.c" "$BUILD/idt.o"
 compile_kernel "$HERE/kernel/arch/apic.c" "$BUILD/apic.o"
 compile_kernel "$HERE/kernel/arch/delay.c" "$BUILD/delay.o"
+compile_kernel "$HERE/kernel/arch/watchdog.c" "$BUILD/watchdog.o"
 compile_kernel "$HERE/kernel/selftest/irq_probe.c" "$BUILD/irq_probe.o"
 compile_kernel "$HERE/kernel/mm/page.c" "$BUILD/page.o"
 compile_kernel "$HERE/kernel/mm/dma.c" "$BUILD/dma.o"
@@ -108,6 +109,18 @@ compile_kernel "$HERE/kernel/selftest/mem_selftest.c" "$BUILD/mem_selftest.o"
 compile_kernel "$HERE/kernel/acpi/acpi.c" "$BUILD/acpi.o"
 if [ "$STACK" = "1" ]; then
     compile_kernel "$HERE/kernel/drivers/wifi/wifi_entry.c" "$BUILD/wifi_entry.o"
+    # The vendored Linux objects in build/stack are prebuilt, but the glue in
+    # kernel/drivers/wifi is ours: rebuild it on every build, otherwise a
+    # source change silently links against a stale object.
+    mkdir -p "$BUILD/stack"
+    for src in stack_fw stack_platform stack_platform_linux stack_probe \
+               stack_rhashtable stack_scan stack_skb stack_stubs stack_wq; do
+        bash "$HERE/tools/cc_stack_obj.sh" \
+            "$HERE/kernel/drivers/wifi/$src.c" "$BUILD/stack/$src.o" wifi \
+            -I"$HERE/kernel/drivers/wifi" \
+            -I"$HERE/vendor/linux/net/wireless" \
+            -I"$HERE/vendor/linux/net/mac80211"
+    done
 else
     compile_kernel "$HERE/kernel/drivers/iwl/iwl_cfg.c" "$BUILD/iwl_cfg.o"
     compile_kernel "$HERE/kernel/drivers/iwl/iwl_fw.c" "$BUILD/iwl_fw.o"
@@ -128,7 +141,7 @@ echo "[6/7] linking KERNEL.ELF"
     "$BUILD/start.o" "$BUILD/kernel.o" "$BUILD/memmap.o" \
     "$BUILD/pci.o" "$BUILD/uefi_log.o" \
     "$BUILD/mmio.o" "$BUILD/mmio_probe.o" \
-    "$BUILD/isr_gen.o" "$BUILD/idt.o" "$BUILD/apic.o" "$BUILD/delay.o" \
+    "$BUILD/isr_gen.o" "$BUILD/idt.o" "$BUILD/apic.o" "$BUILD/delay.o" "$BUILD/watchdog.o" \
     "$BUILD/irq_probe.o" \
     "$BUILD/page.o" "$BUILD/dma.o" "$BUILD/mem_selftest.o" \
     "$BUILD/acpi.o" \
@@ -155,12 +168,17 @@ if [ "$CURRENT_SIZE" -lt "$KERNEL_SIZE" ]; then
 fi
 
 # Sanity-check the PE image: EFI application subsystem and base relocations.
+# Capture the tool output first: `objdump ... | grep -q` makes objdump die on
+# SIGPIPE as soon as grep matches, and `set -o pipefail` turns that into a
+# spurious failure of the whole check.
 if command -v objdump >/dev/null 2>&1; then
-    if ! objdump -p "$BUILD/BOOTX64.EFI" | grep -q "EFI application"; then
+    PE_HEADERS="$(objdump -p "$BUILD/BOOTX64.EFI")"
+    if ! grep -q "EFI application" <<<"$PE_HEADERS"; then
         echo "error: BOOTX64.EFI is not an EFI application" >&2
         exit 1
     fi
-    if ! objdump -h "$BUILD/BOOTX64.EFI" | grep -q "\.reloc"; then
+    PE_SECTIONS="$(objdump -h "$BUILD/BOOTX64.EFI")"
+    if ! grep -q "\.reloc" <<<"$PE_SECTIONS"; then
         echo "error: BOOTX64.EFI has no base relocations" >&2
         exit 1
     fi

@@ -31,6 +31,10 @@ extern int pci_lookup_9560(unsigned long long *bar0,
 extern int mmio_map(unsigned long long phys, unsigned long long size,
                     volatile void **virt);
 extern void klog(const char *fmt, ...);
+
+/* BAR0 of the 9560, published for the MSI-X table programming in the
+ * platform layer (the MSI-X table/PBA live inside BAR0). */
+volatile void *wifi_bar0;
 extern void minios_log_flush(void);
 
 /* module_init() of the stack, in Linux link order. */
@@ -83,6 +87,7 @@ int wifi_stack_probe_main(const unsigned char *fw, unsigned int len)
     pdev.devfn = (u16)((d << 3) | (f & 7));
     pdev.irq = 0;
 
+    wifi_bar0 = hw;
     hw_rev = *(volatile u32 *)((unsigned char *)hw + CSR_HW_REV);
     klog("WIFI: BDF %u:%u.%u BAR0 0x%llx rev=0x%x fw=%u\n",
          b, d, f, bar0, hw_rev, len);

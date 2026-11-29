@@ -55,6 +55,13 @@ void iwl_init_ht_hw_capab(struct iwl_trans *trans,
 	    (iwlwifi_mod_params.disable_11n & IWL_DISABLE_HT_ALL) ||
 	    /* there are no devices with HT but without HT40 entirely */
 	    !cfg->ht_params.ht40_bands) {
+		extern void klog(const char *fmt, ...);
+
+		klog("HTCAP: band=%d OFF sku11n=%d dis=0x%x ht40=0x%x cfg=%p data=%p\n",
+		     (int)band, (int)data->sku_cap_11n_enable,
+		     (unsigned)iwlwifi_mod_params.disable_11n,
+		     (unsigned)cfg->ht_params.ht40_bands,
+		     (void *)cfg, (void *)data);
 		ht_info->ht_supported = false;
 		return;
 	}
@@ -63,6 +70,12 @@ void iwl_init_ht_hw_capab(struct iwl_trans *trans,
 		rx_chains = 1;
 
 	ht_info->ht_supported = true;
+	{
+		extern void klog(const char *fmt, ...);
+
+		klog("HTCAP: band=%d ON cfg=%p data=%p\n",
+		     (int)band, (void *)cfg, (void *)data);
+	}
 	ht_info->cap = IEEE80211_HT_CAP_DSSSCCK40;
 
 	if (cfg->ht_params.stbc) {

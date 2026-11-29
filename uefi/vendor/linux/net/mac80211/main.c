@@ -1347,6 +1347,7 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
 				      GFP_KERNEL);
 	if (!local->int_scan_req)
 		return -ENOMEM;
+	{ extern void klog(const char *fmt, ...); klog("REG: scan_req_ok\n"); }
 
 	eth_broadcast_addr(local->int_scan_req->bssid);
 
@@ -1445,6 +1446,7 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
 	result = ieee80211_init_cipher_suites(local);
 	if (result < 0)
 		goto fail_workqueue;
+	{ extern void klog(const char *fmt, ...); klog("REG: cipher=%d\n", result); }
 
 	if (!local->ops->remain_on_channel)
 		local->hw.wiphy->max_remain_on_channel_duration = 5000;
@@ -1483,6 +1485,7 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
 		result = -ENOMEM;
 		goto fail_workqueue;
 	}
+	{ extern void klog(const char *fmt, ...); klog("REG: wq_ok\n"); }
 
 	/*
 	 * The hardware needs headroom for sending the frame,
@@ -1518,6 +1521,7 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
 	result = ieee80211_txq_setup_flows(local);
 	if (result)
 		goto fail_flows;
+	{ extern void klog(const char *fmt, ...); klog("REG: flows=%d\n", result); }
 
 	rtnl_lock();
 	result = ieee80211_init_rate_ctrl_alg(local,
@@ -1528,6 +1532,7 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
 			    "Failed to initialize rate control algorithm\n");
 		goto fail_rate;
 	}
+	{ extern void klog(const char *fmt, ...); klog("REG: rate=%d\n", result); }
 
 	if (local->rate_ctrl) {
 		clear_bit(IEEE80211_HW_SUPPORTS_VHT_EXT_NSS_BW, hw->flags);
@@ -1579,6 +1584,7 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
 	result = wiphy_register(local->hw.wiphy);
 	if (result < 0)
 		goto fail_wiphy_register;
+	{ extern void klog(const char *fmt, ...); klog("REG: wiphy=%d\n", result); }
 
 	debugfs_hw_add(local);
 	rate_control_add_debugfs(local);
@@ -1598,6 +1604,7 @@ int ieee80211_register_hw(struct ieee80211_hw *hw)
 		if (result)
 			wiphy_warn(local->hw.wiphy,
 				   "Failed to add default virtual iface\n");
+		{ extern void klog(const char *fmt, ...); klog("REG: ifadd=%d\n", result); }
 	}
 
 	wiphy_unlock(hw->wiphy);

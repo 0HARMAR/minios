@@ -26,6 +26,9 @@
 #include "wext-compat.h"
 #include "rdev-ops.h"
 
+/* Number of BSS entries stored by the port (diagnostic). */
+int minios_bss_count;
+
 /**
  * DOC: BSS tree/list structure
  *
@@ -2271,6 +2274,22 @@ cfg80211_inform_single_bss_data(struct wiphy *wiphy,
 	bool signal_valid;
 	unsigned long ts;
 
+	{
+		extern void klog(const char *fmt, ...);
+		static int ie_logs;
+
+		if (ie_logs < 10) {
+			ie_logs++;
+			klog("IEINFO: ielen=%u first=%02x %02x %02x %02x %02x %02x\n",
+			     (unsigned)data->ielen,
+			     data->ie ? data->ie[0] : 0, data->ie && data->ielen > 1 ? data->ie[1] : 0,
+			     data->ie && data->ielen > 2 ? data->ie[2] : 0,
+			     data->ie && data->ielen > 3 ? data->ie[3] : 0,
+			     data->ie && data->ielen > 4 ? data->ie[4] : 0,
+			     data->ie && data->ielen > 5 ? data->ie[5] : 0);
+		}
+	}
+
 	if (WARN_ON(!wiphy))
 		return NULL;
 
@@ -2374,9 +2393,34 @@ cfg80211_inform_single_bss_data(struct wiphy *wiphy,
 	signal_valid = drv_data->chan == channel;
 	spin_lock_bh(&rdev->bss_lock);
 	res = __cfg80211_bss_update(rdev, &tmp, signal_valid, ts);
+	{
+		extern void klog(const char *fmt, ...);
+		static int bss_logs;
+
+		if (bss_logs < 20) {
+			bss_logs++;
+			const u8 *ssid_ie = cfg80211_find_ie(WLAN_EID_SSID,
+							     data->ie, data->ielen);
+			char ssid[33];
+			int sl = 0;
+
+			if (ssid_ie && ssid_ie[1] <= 32) {
+				sl = ssid_ie[1];
+				memcpy(ssid, ssid_ie + 2, sl);
+			}
+			ssid[sl] = '\0';
+			klog("BSSADD: res=%p bssid=%02x:%02x:%02x:%02x:%02x:%02x freq=%u sig=%d ssid='%s'\n",
+			     (void *)res,
+			     data->bssid[0], data->bssid[1], data->bssid[2],
+			     data->bssid[3], data->bssid[4], data->bssid[5],
+			     channel ? channel->center_freq : 0,
+			     drv_data ? drv_data->signal : 0, ssid);
+		}
+	}
 	if (!res)
 		goto drop;
 
+	minios_bss_count++;
 	rdev_inform_bss(rdev, &res->pub, ies, drv_data->drv_data);
 
 	if (data->bss_source == BSS_SOURCE_MBSSID) {

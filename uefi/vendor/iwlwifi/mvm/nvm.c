@@ -401,6 +401,23 @@ struct iwl_mcc_update_resp_v8 *
 iwl_mvm_update_mcc(struct iwl_mvm *mvm, const char *alpha2,
 		   enum iwl_mcc_source src_id)
 {
+	{
+		extern void klog(const char *fmt, ...);
+
+		extern int minios_scan_done;
+
+		/* The init sequence and the interface-add path need the MCC
+		 * response; the regulatory hint that fires right after a scan
+		 * does not - and this firmware build does not answer it, it
+		 * asserts.  Skip only that one. */
+		if (minios_scan_done && (alpha2[0] != 'Z' || alpha2[1] != 'Z')) {
+			klog("MCC SKIPPED (post-scan): alpha2=%c%c src=%d\n",
+			     alpha2[0], alpha2[1], src_id);
+			return ERR_PTR(-EOPNOTSUPP);
+		}
+		klog("MCC SENT: alpha2=%c%c src=%d\n", alpha2[0], alpha2[1], src_id);
+	}
+
 	struct iwl_mcc_update_cmd mcc_update_cmd = {
 		.mcc = cpu_to_le16(alpha2[0] << 8 | alpha2[1]),
 		.source_id = (u8)src_id,
@@ -408,7 +425,13 @@ iwl_mvm_update_mcc(struct iwl_mvm *mvm, const char *alpha2,
 	struct iwl_mcc_update_resp_v8 *resp_cp;
 	struct iwl_rx_packet *pkt;
 	struct iwl_host_cmd cmd = {
-		.id = MCC_UPDATE_CMD,
+		/*
+		 * Linux sends this one in the long group (0x01c8 in its trace);
+		 * with the legacy id (0x00c8) this firmware build asserts right
+		 * after a scan completes, when the regulatory hint triggers an
+		 * MCC update.
+		 */
+		.id = WIDE_ID(LONG_GROUP, MCC_UPDATE_CMD),
 		.flags = CMD_WANT_SKB | CMD_SEND_IN_RFKILL,
 		.data = { &mcc_update_cmd },
 	};

@@ -5162,6 +5162,16 @@ static void __ieee80211_rx_handle_packet(struct ieee80211_hw *hw,
 		I802_DEBUG_INC(local->dot11ReceivedFragmentCount);
 
 	if (ieee80211_is_mgmt(fc)) {
+		{
+			extern void klog(const char *fmt, ...);
+			static int lin_logs;
+
+			if (lin_logs < 10) {
+				lin_logs++;
+				klog("LINEARIZE: len=%u data_len=%u fc=0x%04x\n",
+				     skb->len, skb->data_len, fc);
+			}
+		}
 		/* drop frame if too short for header */
 		if (skb->len < ieee80211_hdrlen(fc))
 			err = -ENOBUFS;

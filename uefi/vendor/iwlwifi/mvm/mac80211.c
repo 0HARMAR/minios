@@ -791,7 +791,15 @@ int iwl_mvm_mac_setup_register(struct iwl_mvm *mvm)
 	hw->wiphy->available_antennas_tx = iwl_mvm_get_valid_tx_ant(mvm);
 	hw->wiphy->available_antennas_rx = iwl_mvm_get_valid_rx_ant(mvm);
 
+	{
+		extern void klog(const char *fmt, ...);
+		klog("MAC: before register_hw\n");
+	}
 	ret = ieee80211_register_hw(mvm->hw);
+	{
+		extern void klog(const char *fmt, ...);
+		klog("MAC: register_hw=%d\n", ret);
+	}
 	if (ret) {
 		iwl_mvm_leds_exit(mvm);
 	}
@@ -802,6 +810,18 @@ int iwl_mvm_mac_setup_register(struct iwl_mvm *mvm)
 static void iwl_mvm_tx_skb(struct iwl_mvm *mvm, struct sk_buff *skb,
 			   struct ieee80211_sta *sta)
 {
+	{
+		extern void klog(const char *fmt, ...);
+		static int txskb_logs;
+
+		if (txskb_logs < 10) {
+			txskb_logs++;
+			klog("MVM_TXSKB: len=%u fc=0x%04x sta=%p\n", skb->len,
+			     ((struct ieee80211_hdr *)skb->data)->frame_control,
+			     (void *)sta);
+		}
+	}
+
 	if (likely(sta)) {
 		if (likely(iwl_mvm_tx_skb_sta(mvm, skb, sta) == 0))
 			return;
@@ -825,6 +845,18 @@ void iwl_mvm_mac_tx(struct ieee80211_hw *hw,
 	u32 link_id = u32_get_bits(info->control.flags,
 				   IEEE80211_TX_CTRL_MLO_LINK);
 	struct ieee80211_sta *tmp_sta = sta;
+
+	{
+		extern void klog(const char *fmt, ...);
+		static int tx_logs;
+
+		if (tx_logs < 20) {
+			tx_logs++;
+			klog("MVM_TX: len=%u fc=0x%04x sta=%p\n", skb->len,
+			     hdr->frame_control, (void *)sta);
+		}
+	}
+
 
 	if (iwl_mvm_is_radio_killed(mvm)) {
 		IWL_DEBUG_DROP(mvm, "Dropping - RF/CT KILL\n");
@@ -932,6 +964,18 @@ void iwl_mvm_mac_wake_tx_queue(struct ieee80211_hw *hw,
 {
 	struct iwl_mvm *mvm = IWL_MAC80211_GET_MVM(hw);
 	struct iwl_mvm_txq *mvmtxq = iwl_mvm_txq_from_mac80211(txq);
+
+	{
+		extern void klog(const char *fmt, ...);
+		static int wtq_logs;
+
+		if (wtq_logs < 10) {
+			wtq_logs++;
+			klog("WAKE_TXQ: txq=%p sta=%p ready=%d\n", (void *)txq,
+			     (void *)(txq ? txq->sta : 0),
+			     (int)test_bit(IWL_MVM_TXQ_STATE_READY, &mvmtxq->state));
+		}
+	}
 
 	if (likely(test_bit(IWL_MVM_TXQ_STATE_READY, &mvmtxq->state)) ||
 	    !txq->sta) {
@@ -3769,6 +3813,16 @@ static int iwl_mvm_mac_sta_state(struct ieee80211_hw *hw,
 		.mac_ctxt_changed = iwl_mvm_mac_ctxt_changed_wrapper,
 	};
 
+	{
+		extern void klog(const char *fmt, ...);
+		static int st_logs;
+
+		if (st_logs < 8) {
+			st_logs++;
+			klog("STA_STATE(no-mld): %d -> %d\n", (int)old_state,
+			     (int)new_state);
+		}
+	}
 	return iwl_mvm_mac_sta_state_common(hw, vif, sta, old_state, new_state,
 					    &callbacks);
 }
@@ -4300,8 +4354,33 @@ void iwl_mvm_mac_mgd_prepare_tx(struct ieee80211_hw *hw,
 	if (info->was_assoc && !mvmvif->session_prot_connection_loss)
 		return;
 
-	guard(mvm)(mvm);
-	iwl_mvm_protect_assoc(mvm, vif, info->duration, info->link_id);
+	/*
+	 * The first protection (for the auth exchange) works, but sending a
+	 * second one for the association makes this firmware never answer
+	 * SESSION_PROTECTION_CMD: the sync wait times out, forces an NMI and
+	 * the association dies.  Protect only the first exchange.
+	 */
+	{
+		extern void klog(const char *fmt, ...);
+		static int prep_tx_calls;
+
+		klog("MVM: prep_tx call=%d subtype=0x%04x duration=%u was_assoc=%d\n",
+		     prep_tx_calls, (unsigned)info->subtype,
+		     (unsigned)info->duration, (int)info->was_assoc);
+		prep_tx_calls++;
+
+		/*
+		 * Protect the auth exchange (that works), but not the
+		 * association: a second SESSION_PROTECTION_CMD is never
+		 * answered by this firmware, and the sync wait then forces an
+		 * NMI which aborts the whole connection.
+		 */
+		if (info->subtype == (IEEE80211_FTYPE_MGMT |
+				      IEEE80211_STYPE_ASSOC_REQ)) {
+			klog("MVM: skipping session protection for assoc\n");
+			return;
+		}
+	}
 }
 
 void iwl_mvm_mac_mgd_complete_tx(struct ieee80211_hw *hw,

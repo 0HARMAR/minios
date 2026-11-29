@@ -11,12 +11,40 @@
 typedef unsigned long size_t_u;
 typedef unsigned int gfp_t;
 
+/* include/linux/gfp_types.h: ___GFP_ZERO = BIT(___GFP_ZERO_BIT) = 0x100. */
+#ifndef __GFP_ZERO
+#define __GFP_ZERO 0x100u
+#endif
+
 extern void klog(const char *fmt, ...);
 extern unsigned long mini_vsnprintf(char *out, unsigned long cap,
                                     const char *fmt, va_list ap);
 extern void *dma_alloc(unsigned long size, unsigned long align,
                        unsigned long long *phys);
 extern void *memcpy(void *dst, const void *src, unsigned long n);
+
+/*
+ * Called by every weak stub in stack_stubs.c on its first use.  A stub that
+ * silently returns 0 makes the vendored Linux code take its "nothing to do"
+ * branch, which is how whole bring-up steps (ACPI tables, TX power, crypto,
+ * rfkill, ...) went missing without a trace.  Logging the first call of each
+ * stub makes those omissions visible in the boot log, once per symbol.
+ */
+void minios_stub_hit(const char *name)
+{
+    static const char *seen[512];
+    static unsigned int nseen;
+    unsigned int i;
+
+    for (i = 0; i < nseen; i++)
+        if (seen[i] == name)
+            return;
+
+    if (nseen < sizeof(seen) / sizeof(seen[0]))
+        seen[nseen++] = name;
+
+    klog("STUB: %s\n", name);
+}
 extern void *memset(void *dst, int c, unsigned long n);
 extern unsigned long strlen(const char *s);
 
@@ -80,11 +108,45 @@ struct iwl_trans;
 extern struct iwl_trans *wifi_trans;
 extern int iwl_pcie_irq_handler(int irq, void *dev_id);
 
-/* Single core, no interrupts: the device is serviced by polling. */
+extern int minios_device_irq_pending(void);
+
+/*
+ * Single core, no interrupt controller round trip, but *event driven*: the
+ * handler only runs when the device reports an unmasked interrupt cause, which
+ * is what Linux's interrupt path does.  Servicing unconditionally on every
+ * poll kept rewriting the interrupt masks while nothing was pending.
+ */
 static void poll_device(void)
 {
-    if (wifi_trans != (struct iwl_trans *)0)
+    if (wifi_trans != (struct iwl_trans *)0 && minios_device_irq_pending())
         (void)iwl_pcie_irq_handler(0, (void *)wifi_trans);
+}
+
+extern void minios_wq_run(void);
+
+/* Current time in jiffies (TSC based, 1 tick == 1 ms == CONFIG_HZ 1000). */
+unsigned long minios_jiffies(void)
+{
+    return monotonic_jiffies();
+}
+
+/*
+ * One polling step: service the device, advance jiffies and run any delayed
+ * work whose deadline has passed (scan engine, timeouts, regulatory work).
+ */
+void minios_poll(void)
+{
+    {
+        extern void minios_watchdog_kick(void);
+        extern void minios_watchdog_poll(void);
+
+        minios_watchdog_kick();
+        minios_watchdog_poll();
+    }
+
+    poll_device();
+    jiffies = monotonic_jiffies();
+    minios_wq_run();
 }
 
 /*
@@ -98,9 +160,8 @@ static void poll_device(void)
  */
 long schedule_timeout(long timeout)
 {
-    poll_device();
+    minios_poll();
     delay_ms(1);
-    jiffies = monotonic_jiffies();
     if (timeout > 1)
         return timeout - 1;
     return 0;
@@ -273,8 +334,20 @@ unsigned long __sw_hweight64(unsigned long long w) { return __builtin_popcountll
 unsigned long *bitmap_zalloc(unsigned int nbits, gfp_t flags)
 {
     unsigned long bytes = ((nbits + 63) / 64) * sizeof(unsigned long);
+    unsigned long long pa = 0;
+    void *p;
+
     (void)flags;
-    return memset(dma_alloc(bytes, 8, NULL), 0, bytes);
+    /*
+     * dma_alloc() rejects a NULL phys out-parameter, so the old
+     * "memset(dma_alloc(bytes, 8, NULL), 0, bytes)" always returned NULL:
+     * page 0 is identity mapped here, so the stray memset did not fault and
+     * the failure only surfaced as -ENOMEM several call levels up.
+     */
+    p = dma_alloc(bytes, 8, &pa);
+    if (!p)
+        return (unsigned long *)0;
+    return memset(p, 0, bytes);
 }
 
 void bitmap_free(const unsigned long *bitmap) { (void)bitmap; }
@@ -297,7 +370,6 @@ void *__kmalloc_noprof(size_t_u size, gfp_t flags)
 {
     struct km_hdr *h;
     unsigned long long pa = 0;
-    (void)flags;
 
     /*
      * No per-allocation logging: the bring-up path allocates hundreds of
@@ -311,6 +383,11 @@ void *__kmalloc_noprof(size_t_u size, gfp_t flags)
     }
     h->size = size;
     h->magic = KM_MAGIC;
+    /* Linux's kzalloc() is __kmalloc() with __GFP_ZERO; without honouring the
+     * flag every kzalloc'ed object (ieee80211_local, mac80211's hash tables,
+     * the iwlwifi contexts) came back filled with whatever the pool held. */
+    if (flags & __GFP_ZERO)
+        memset(h + 1, 0, size);
     return h + 1;
 }
 
@@ -355,8 +432,10 @@ void kfree(const void *p) { (void)p; }
 void kfree_sensitive(const void *p) { (void)p; }
 void *vmalloc(size_t_u size) { return __kmalloc_noprof(size, 0); }
 void vfree(const void *p) { (void)p; }
-void *vzalloc(size_t_u size) { return __kmalloc_noprof(size, 0); }
+void *vzalloc(size_t_u size) { return __kmalloc_noprof(size, __GFP_ZERO); }
+void *vzalloc_noprof(size_t_u size) { return __kmalloc_noprof(size, __GFP_ZERO); }
 void *kvmalloc(size_t_u size, gfp_t flags) { return __kmalloc_noprof(size, flags); }
+void *kvzalloc(size_t_u size, gfp_t flags) { return __kmalloc_noprof(size, flags | __GFP_ZERO); }
 void kvfree(const void *p) { (void)p; }
 
 void *kmem_cache_create(const char *name, unsigned int size, unsigned int align,

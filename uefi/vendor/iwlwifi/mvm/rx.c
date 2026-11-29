@@ -90,6 +90,19 @@ static void iwl_mvm_pass_packet_to_mac80211(struct iwl_mvm *mvm,
 				fraglen, rxb->truesize);
 	}
 
+	{
+		extern void klog(const char *fmt, ...);
+		static int handoff_logs;
+
+		if (handoff_logs < 40) {
+			handoff_logs++;
+			klog("RXHANDOFF: len=%u data_len=%u frags=%u fc=0x%04x freq=%u\n",
+			     skb->len, skb->data_len,
+			     skb_shinfo(skb)->nr_frags,
+			     ((struct ieee80211_hdr *)skb->data)->frame_control,
+			     ((struct ieee80211_rx_status *)IEEE80211_SKB_RXCB(skb))->freq);
+		}
+	}
 	ieee80211_rx_napi(mvm->hw, sta, skb, napi);
 }
 
@@ -300,7 +313,23 @@ void iwl_mvm_rx_rx_mpdu(struct iwl_mvm *mvm, struct napi_struct *napi,
 	u32 rx_pkt_status;
 	u8 crypt_len = 0;
 
+	{
+		extern void klog(const char *fmt, ...);
+		static int rxm_entry_logs;
+
+		if (rxm_entry_logs < 30) {
+			rxm_entry_logs++;
+			klog("RXMPDU: entry pkt_len=%u sizeof_rx_res=%u\n",
+			     pkt_len, (unsigned)sizeof(*rx_res));
+		}
+	}
+
 	if (unlikely(pkt_len < sizeof(*rx_res))) {
+		{
+			extern void klog(const char *fmt, ...);
+
+			klog("RXMPDU: early return: bad size pkt_len=%u\n", pkt_len);
+		}
 		IWL_DEBUG_DROP(mvm, "Bad REPLY_RX_MPDU_CMD size\n");
 		return;
 	}
@@ -311,6 +340,16 @@ void iwl_mvm_rx_rx_mpdu(struct iwl_mvm *mvm, struct napi_struct *napi,
 	len = le16_to_cpu(rx_res->byte_count);
 
 	if (unlikely(len + sizeof(*rx_res) + sizeof(__le32) > pkt_len)) {
+		{
+			extern void klog(const char *fmt, ...);
+			static int lied_logs;
+
+			if (lied_logs < 30) {
+				lied_logs++;
+				klog("RXMPDU: early return: fw lied len=%u pkt_len=%u\n",
+				     len, pkt_len);
+			}
+		}
 		IWL_DEBUG_DROP(mvm, "FW lied about packet len\n");
 		return;
 	}
@@ -351,6 +390,17 @@ void iwl_mvm_rx_rx_mpdu(struct iwl_mvm *mvm, struct napi_struct *napi,
 	rx_status->freq =
 		ieee80211_channel_to_frequency(le16_to_cpu(phy_info->channel),
 					       rx_status->band);
+	{
+		extern void klog(const char *fmt, ...);
+		static int rxmpdu_logs;
+
+		if (rxmpdu_logs < 40) {
+			rxmpdu_logs++;
+			klog("RXMPDU: chan=%u band=%u freq=%u len=%u\n",
+			     le16_to_cpu(phy_info->channel), rx_status->band,
+			     rx_status->freq, skb->len);
+		}
+	}
 
 	/* TSF as indicated by the firmware  is at INA time */
 	rx_status->flag |= RX_FLAG_MACTIME_PLCP_START;

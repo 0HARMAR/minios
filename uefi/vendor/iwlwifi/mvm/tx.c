@@ -1235,6 +1235,16 @@ static int iwl_mvm_tx_mpdu(struct iwl_mvm *mvm, struct sk_buff *skb,
 					    !iwl_mvm_has_new_tx_api(mvm) ?
 					    info->control.hw_key->iv_len : 0);
 
+	{
+		extern void klog(const char *fmt, ...);
+		static int tret_logs;
+
+		if (tret_logs < 10) {
+			tret_logs++;
+			klog("TX_MPDU: before trans_tx q=%d len=%u\n", txq_id,
+			     skb->len);
+		}
+	}
 	if (iwl_trans_tx(mvm->trans, skb, dev_cmd, txq_id))
 		goto drop_unlock_sta;
 
@@ -1921,6 +1931,20 @@ void iwl_mvm_rx_tx_cmd(struct iwl_mvm *mvm, struct iwl_rx_cmd_buffer *rxb)
 {
 	struct iwl_rx_packet *pkt = rxb_addr(rxb);
 	struct iwl_tx_resp *tx_resp = (void *)pkt->data;
+
+	{
+		extern void klog(const char *fmt, ...);
+		static int txr_logs;
+
+		if (txr_logs < 10) {
+			txr_logs++;
+			klog("RX_TX_CMD: frames=%u fail_rts=%u fail_frame=%u seq=0x%04x\n",
+			     (unsigned)tx_resp->frame_count,
+			     (unsigned)tx_resp->failure_rts,
+			     (unsigned)tx_resp->failure_frame,
+			     (unsigned)le16_to_cpu(pkt->hdr.sequence));
+		}
+	}
 
 	if (tx_resp->frame_count == 1)
 		iwl_mvm_rx_tx_cmd_single(mvm, pkt);

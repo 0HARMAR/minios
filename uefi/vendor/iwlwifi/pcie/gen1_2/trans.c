@@ -4242,6 +4242,7 @@ int iwl_pci_gen1_2_probe(struct pci_dev *pdev,
 			goto out_free_trans;
 		}
 		trans_pcie->num_rx_bufs = iwl_trans_get_num_rbds(iwl_trans);
+
 	} else {
 		trans_pcie->num_rx_bufs = RX_QUEUE_SIZE;
 	}
