@@ -23,6 +23,7 @@
 #include "iwl-drv.h"
 #include "iwl-csr.h"
 #include "pcie/gen1_2/internal.h"
+#include "mvm/mvm.h"
 
 extern int pci_find_9560_bdf(unsigned int *bus, unsigned int *dev,
                              unsigned int *func);
@@ -43,10 +44,17 @@ extern int ieee80211_init(void);
 extern int iwl_drv_init(void);
 extern int iwl_mvm_init(void);
 
-extern int wifi_mvm_started;
+/* Set once iwl_mvm_init() has registered the op mode (upstream keeps the
+ * init functions static and uses module_init(), which this environment does
+ * not run - the objects are globalized after compilation instead). */
+int wifi_mvm_started;
 extern int wifi_scan_realme(void);
 extern struct iwl_trans *wifi_trans;
 
+struct ieee80211_hw *wifi_hw;
+/* Only used for a log line; the upstream tree no longer carries this
+ * port-specific counter. */
+int minios_bss_count;
 const u8 *wifi_fw_blob;
 struct iwl_trans *wifi_trans;
 unsigned int wifi_fw_blob_size;
@@ -105,6 +113,8 @@ int wifi_stack_probe_main(const unsigned char *fw, unsigned int len)
     ret = iwl_mvm_init();
     klog("WIFI: iwl_mvm_init=%d\n", ret);
     minios_log_flush();
+    if (!ret)
+        wifi_mvm_started = 1;
 
     /* The whole device bring-up, exactly as Linux drives it. */
     ret = iwl_pci_gen1_2_probe(&pdev, NULL, &iwl_qu_medium_latency_mac_cfg,
@@ -115,8 +125,13 @@ int wifi_stack_probe_main(const unsigned char *fw, unsigned int len)
         return ret;
 
     wifi_trans = (struct iwl_trans *)pci_get_drvdata(&pdev);
-    klog("WIFI: trans=%p mvm_started=%d\n", (void *)wifi_trans,
-         wifi_mvm_started);
+    /* The op mode (iwl_mvm) owns the mac80211 hw instance.  Upstream keeps
+     * it private; the glue may look at iwl_trans::op_mode, which is the
+     * struct iwl_mvm the driver allocated in iwl_op_mode_mvm_start(). */
+    if (wifi_trans && wifi_trans->op_mode)
+        wifi_hw = ((struct iwl_mvm *)wifi_trans->op_mode)->hw;
+    klog("WIFI: trans=%p hw=%p mvm_started=%d\n", (void *)wifi_trans,
+         (void *)wifi_hw, wifi_mvm_started);
     minios_log_flush();
 
     if (wifi_mvm_started) {
