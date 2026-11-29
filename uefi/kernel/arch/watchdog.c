@@ -41,6 +41,9 @@ void minios_watchdog_enable(void)
 
 void minios_watchdog_kick(void)
 {
+    extern void minios_log_note_kick(void);
+
+    minios_log_note_kick();
     wd_last_kick = apic_timer_ticks();
 }
 

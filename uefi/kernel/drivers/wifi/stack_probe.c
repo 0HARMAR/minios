@@ -51,6 +51,31 @@ int wifi_mvm_started;
 extern int wifi_scan_realme(void);
 extern struct iwl_trans *wifi_trans;
 
+/*
+ * Upstream's iwl_dev_info_table has no entry for 8086:34f0 / sub 0234 (that
+ * entry only exists in distro kernels), so iwl_pci_find_dev_info() returns
+ * NULL and iwl_pci_gen1_2_probe() fails with -EINVAL.  Supply the lookup
+ * result from here; the driver object's own copy is weakened with objcopy so
+ * this definition wins.  No upstream source is modified.
+ */
+/* iwl-config.h only declares the RF configs for some build configs. */
+extern const struct iwl_rf_cfg iwl_rf_jf;
+
+static const struct iwl_dev_info minios_9560_cnvi = {
+	.cfg = &iwl_rf_jf,
+	.name = "Intel(R) Dual Band Wireless-AC 9560",
+	.device = 0x34f0,
+};
+
+const struct iwl_dev_info *
+iwl_pci_find_dev_info(u16 device, u16 subsystem_device, u16 rf_type, u8 cdb,
+		      u8 rf_id, u8 bw_limit, bool discrete)
+{
+	(void)device; (void)subsystem_device; (void)rf_type; (void)cdb;
+	(void)rf_id; (void)bw_limit; (void)discrete;
+	return &minios_9560_cnvi;
+}
+
 struct ieee80211_hw *wifi_hw;
 /* Only used for a log line; the upstream tree no longer carries this
  * port-specific counter. */

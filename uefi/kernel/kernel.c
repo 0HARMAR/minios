@@ -324,6 +324,35 @@ static int fb_init(void)
  */
 int klog_flush_each = 0;
 
+/*
+ * Stall guard for code that loops without ever reaching the poll path (the
+ * firmware error/dump printer does exactly that, with interrupts off, so the
+ * LAPIC watchdog never fires).  Every poll() kick clears the counter; a huge
+ * burst of log lines without any poll means the bring-up is stuck, so persist
+ * what we have and reset the machine.
+ */
+unsigned int g_log_lines_since_kick;
+
+void minios_log_note_kick(void)
+{
+    g_log_lines_since_kick = 0;
+}
+
+static void klog_stall_reset(void)
+{
+    extern void minios_log_flush(void);
+
+    klog("STALL: no poll after %u log lines - rebooting\n",
+         g_log_lines_since_kick);
+    minios_log_flush();
+    __asm__ volatile("outb %0, %1" :: "a"((unsigned char)0x02),
+                     "Nd"((unsigned short)0xCF9));
+    __asm__ volatile("outb %0, %1" :: "a"((unsigned char)0x06),
+                     "Nd"((unsigned short)0xCF9));
+    for (;;)
+        __asm__ volatile("cli; hlt");
+}
+
 void klog(const char *fmt, ...)
 {
     char buf[512];
@@ -337,6 +366,9 @@ void klog(const char *fmt, ...)
     for (p = buf; *p != '\0' && g_loglen + 1 < KLOG_BUF_SIZE; p++)
         g_logbuf[g_loglen++] = *p;
     g_logbuf[g_loglen] = '\0';
+
+    if (++g_log_lines_since_kick > 4000)
+        klog_stall_reset();
 
     serial_puts(buf);
     if (g_fb != (u8 *)0) {
