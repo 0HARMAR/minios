@@ -27,16 +27,16 @@ shift 3
 EXTRA=("$@")
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-H="$HERE/vendor/linux-headers"
-IWL="$HERE/vendor/iwlwifi"
+H="$HERE/migrate-src"
+IWL="$HERE/migrate-src/iwlwifi"
 GCCINC="$(gcc -print-file-name=include)"
 
 gcc -O2 -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie \
     -mno-red-zone -mno-sse -mno-mmx -mno-80387 -mcmodel=small -std=gnu11 \
     -nostdinc -isystem "$GCCINC" \
-    -I "$H/arch/x86/include" -I "$H/arch/x86/include/generated" \
-    -I "$H/include" -I "$H/arch/x86/include/uapi" \
-    -I "$H/arch/x86/include/generated/uapi" -I "$H/include/uapi" \
+    -I "$H/arch-x86/include" -I "$H/arch-x86/include/generated" \
+    -I "$H/include" -I "$H/arch-x86/include/uapi" \
+    -I "$H/arch-x86/include/generated/uapi" -I "$H/include/uapi" \
     -I "$H/include/generated/uapi" -I "$H/include/generated" \
     -I "$IWL" -I "$IWL/mvm" -I "$IWL/fw/api" -I "$IWL/pcie" -I "$IWL/cfg" \
     -D__KERNEL__ \

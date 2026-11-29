@@ -118,8 +118,8 @@ if [ "$STACK" = "1" ]; then
         bash "$HERE/tools/cc_stack_obj.sh" \
             "$HERE/kernel/drivers/wifi/$src.c" "$BUILD/stack/$src.o" wifi \
             -I"$HERE/kernel/drivers/wifi" \
-            -I"$HERE/vendor/linux/net/wireless" \
-            -I"$HERE/vendor/linux/net/mac80211"
+            -I"$HERE/migrate-src/net/wireless" \
+            -I"$HERE/migrate-src/net/mac80211"
     done
 else
     compile_kernel "$HERE/kernel/drivers/iwl/iwl_cfg.c" "$BUILD/iwl_cfg.o"
