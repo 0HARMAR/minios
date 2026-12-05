@@ -1,3 +1,7 @@
+> **2026-12-04 更新**：当前源码架构、已验证结果、`rd=0` 卡点和实验记录以
+> [`WIFI_STATUS.md`](WIFI_STATUS.md) 为准；目标机构建/测试脚本集中在
+> [`target/`](target/)。本文件下面关于 `vendor/` 路径、旧 IP 和旧页池的描述已过时。
+
 # 交接：mini-OS 里让 iwlwifi 完成 scan → auth → assoc（分支 `wifi-bringup`）
 
 > 这是一份可直接粘贴给新会话的交接提示词。目标：继续把 **assoc（关联）** 做完。

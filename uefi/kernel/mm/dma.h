@@ -10,5 +10,13 @@ void *dma_alloc(unsigned long size, unsigned long align,
                 unsigned long long *phys);
 void dma_free(void *virt, unsigned long size);
 void dma_barrier(void);
+void *dma_alloc_low(unsigned long size, unsigned long align,
+                    unsigned long long *phys);
+void dma_high_enable(int on);
+int dma_high_active(void);
+void *minios_high_dma_alloc(unsigned long size, unsigned long align,
+                            unsigned long long *phys);
+struct minios_boot_info;
+int dma_high_init(const struct minios_boot_info *bi);
 
 #endif /* MINIOS_DMA_H */

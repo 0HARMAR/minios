@@ -1441,6 +1441,8 @@ void iwl_mvm_schedule_session_protection(struct iwl_mvm *mvm,
 		.duration_tu = cpu_to_le32(MSEC_TO_TU(duration)),
 	};
 
+	pr_info("MINIOS_PATH: schedule_session_prot iwl_link=%d dur=%u wait=%u\n",
+		mac_link_id, duration, wait_for_notif);
 	if (mac_link_id < 0)
 		return;
 
@@ -1449,6 +1451,7 @@ void iwl_mvm_schedule_session_protection(struct iwl_mvm *mvm,
 	spin_lock_bh(&mvm->time_event_lock);
 	if (te_data->running && te_data->link_id == link_id &&
 	    time_after(te_data->end_jiffies, TU_TO_EXP_TIME(min_duration))) {
+		pr_info("MINIOS_PATH: schedule_session_prot existing TE\n");
 		IWL_DEBUG_TE(mvm, "We have enough time in the current TE: %u\n",
 			     jiffies_to_msecs(te_data->end_jiffies - jiffies));
 		spin_unlock_bh(&mvm->time_event_lock);

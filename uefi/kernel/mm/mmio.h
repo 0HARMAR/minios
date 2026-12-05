@@ -9,6 +9,8 @@
  */
 int mmio_map(unsigned long long phys, unsigned long long size,
              volatile void **virt);
+int mmio_map_wb(unsigned long long phys, unsigned long long size,
+                volatile void **virt);
 
 unsigned int mmio_read32(volatile void *base, unsigned int offset);
 void mmio_write32(volatile void *base, unsigned int offset,

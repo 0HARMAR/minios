@@ -964,6 +964,8 @@ static inline void drv_mgd_prepare_tx(struct ieee80211_local *local,
 	WARN_ON_ONCE(sdata->vif.type != NL80211_IFTYPE_STATION);
 
 	info->link_id = info->link_id < 0 ? 0 : info->link_id;
+	pr_info("MINIOS_PATH: drv_mgd_prepare_tx subtype=%u dur=%u was_assoc=%u link=%d\n",
+		info->subtype, info->duration, info->was_assoc, info->link_id);
 	trace_drv_mgd_prepare_tx(local, sdata, info->duration,
 				 info->subtype, info->success);
 	if (local->ops->mgd_prepare_tx)

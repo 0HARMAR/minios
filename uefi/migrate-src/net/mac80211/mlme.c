@@ -6159,6 +6159,9 @@ static bool ieee80211_assoc_success(struct ieee80211_sub_if_data *sdata,
 {
 	struct ieee80211_if_managed *ifmgd = &sdata->u.mgd;
 	struct ieee80211_mgd_assoc_data *assoc_data = ifmgd->assoc_data;
+
+	pr_info("MINIOS_PATH: ieee80211_assoc_success bssid=%pM\n",
+		assoc_data ? assoc_data->ap_addr : mgmt->bssid);
 	struct ieee80211_local *local = sdata->local;
 	unsigned int link_id;
 	struct sta_info *sta;
@@ -8220,6 +8223,9 @@ static int ieee80211_auth(struct ieee80211_sub_if_data *sdata)
 
 	if (WARN_ON_ONCE(!auth_data))
 		return -EINVAL;
+
+	pr_info("MINIOS_PATH: ieee80211_auth bssid=%pM alg=%u tries=%u\n",
+		auth_data->ap_addr, auth_data->algorithm, auth_data->tries);
 
 	auth_data->tries++;
 

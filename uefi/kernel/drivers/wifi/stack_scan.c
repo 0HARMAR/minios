@@ -17,6 +17,11 @@ int minios_scan_done;
 extern void minios_poll(void);
 extern void delay_ms(unsigned int);
 extern void klog(const char *fmt, ...);
+extern void wifi_dump_txq(void);
+extern int minios_nl80211_scan(struct wiphy *wiphy, struct wireless_dev *wdev,
+                              struct ieee80211_channel **chans, u32 n_channels,
+                              u32 n_ssids, const u8 *ssid, u32 ssid_len,
+                              const u8 *ie, u32 ie_len);
 
 #define TARGET_SSID "realme"
 
@@ -30,60 +35,43 @@ static int scan_once(struct wiphy *wiphy, struct cfg80211_registered_device *rde
                      u32 n_channels, int n_ssids, const char *ssid_str,
                      const char *tag)
 {
-    struct cfg80211_scan_request_int *intreq;
-    static struct cfg80211_ssid ssid;
-    u32 i, polls;
+    const u8 *ssid = (const u8 *)0;
+    u32 ssid_len = 0;
+    u32 polls;
     int ret;
 
-    intreq = (struct cfg80211_scan_request_int *)
-        kzalloc(sizeof(*intreq) + n_channels * sizeof(struct ieee80211_channel *),
-                GFP_KERNEL);
-    if (!intreq)
-        return -ENOMEM;
-
-    for (i = 0; i < n_channels; i++)
-        intreq->req.channels[i] = chans[i];
-
     if (n_ssids && ssid_str) {
-        u32 len = strlen(ssid_str);
-
-        if (len > sizeof(ssid.ssid))
-            len = sizeof(ssid.ssid);
-        memset(&ssid, 0, sizeof(ssid));
-        ssid.ssid_len = len;
-        memcpy(ssid.ssid, ssid_str, len);
-        intreq->req.ssids = &ssid;
-        intreq->req.n_ssids = n_ssids;
-    }
-
-    intreq->req.wdev = wdev;
-    intreq->req.wiphy = wiphy;
-    intreq->req.n_channels = n_channels;
-
-    /*
-     * nl80211 fills the per-band rate bitmap of a scan request; mac80211 turns
-     * it into the supported-rates element of the probe request via
-     * ieee80211_put_srates_elem(..., ~rate_mask, ...).  Leaving it zero masks
-     * *every* rate out, so the probe template ends up with a zero-length rates
-     * element (band_data[0].len = 5 == 2 bytes empty rates + 3 bytes DS) and
-     * the firmware has no rate to transmit the probe with.  Ask for all rates.
-     */
-    {
-        int band;
-
-        for (band = 0; band < NUM_NL80211_BANDS; band++)
-            intreq->req.rates[band] = ~0u;
+        ssid_len = (u32)strlen(ssid_str);
+        if (ssid_len > IEEE80211_MAX_SSID_LEN)
+            ssid_len = IEEE80211_MAX_SSID_LEN;
+        ssid = (const u8 *)ssid_str;
     }
 
     klog("SCAN[%s]: n_ch=%u n_ssid=%d\n", tag, n_channels, n_ssids);
 
-    rdev->scan_req = intreq;
-    ret = cfg80211_scan(rdev);
-    klog("SCAN[%s]: cfg80211_scan=%d\n", tag, ret);
-    if (ret) {
-        rdev->scan_req = NULL;
+    /*
+     * All request construction (inline SSID/IE, rates, bssid, scan_start,
+     * dev_hold) is nl80211's job; see stack_nl80211_scan.c.  This file only
+     * triggers and waits.
+     */
+    /*
+     * cfg80211's regulatory hint runs the iwl_mvm MCC update, and it can fire
+     * from *inside* minios_nl80211_scan() itself: the scan command's RX wait
+     * polls, and a fast scan completion (or a beacon-driven regulatory hint)
+     * then calls iwl_mvm_update_mcc.  This firmware does not answer that
+     * command and asserts instead, so arm the skip *before* the scan is
+     * issued, not after it returns (see the interposer in stack_probe.c).
+     * This is safe: the only MCC that must reach the firmware is the pre-scan
+     * one from iwl_mvm_up(), which runs long before scan_once().
+     */
+    minios_scan_done = 1;
+
+    ret = minios_nl80211_scan(wiphy, wdev, chans, n_channels,
+                              n_ssids ? 1 : 0, ssid, ssid_len,
+                              (const u8 *)0, 0);
+    klog("SCAN[%s]: minios_nl80211_scan=%d\n", tag, ret);
+    if (ret)
         return ret;
-    }
 
     polls = 0;
     while (rdev->scan_req && polls < 10000) {
@@ -97,6 +85,19 @@ static int scan_once(struct wiphy *wiphy, struct cfg80211_registered_device *rde
         return -ETIMEDOUT;
     }
     klog("SCAN[%s]: done in %u ms\n", tag, (unsigned)polls);
+    /*
+     * Let the RX path drain the last scan results: cfg80211 clears
+     * scan_req as soon as the driver reports completion, but the FH can
+     * still hold frames that carry the BSS entries we are about to look up.
+     */
+    {
+        int drain;
+
+        for (drain = 0; drain < 50; drain++) {
+            minios_poll();
+            msleep(1);
+        }
+    }
     {
         extern struct cfg80211_bss *cfg80211_get_bss(struct wiphy *wiphy,
                                                      struct ieee80211_channel *channel,
@@ -118,6 +119,15 @@ static int scan_once(struct wiphy *wiphy, struct cfg80211_registered_device *rde
                                  IEEE80211_PRIVACY_ANY);
         klog("SCAN[%s]: result bss=%p stored=%d\n", tag, (void *)found,
              minios_bss_count);
+        if (found) {
+            const u8 *b = found->bssid;
+
+            klog("SCAN[%s]: cap=0x%x freq=%u use_for=0x%x bssid=%02x:%02x:%02x:%02x:%02x:%02x\n",
+                 tag, (unsigned)found->capability,
+                 found->channel ? found->channel->center_freq : 0,
+                 (unsigned)found->use_for,
+                 b[0], b[1], b[2], b[3], b[4], b[5]);
+        }
 
         if (!found) {
             /* prove results exist even when the target SSID is absent */
@@ -165,7 +175,12 @@ int wifi_scan_realme(void)
     }
 
     {
-        int oret = dev_open(wdev->netdev, (struct netlink_ext_ack *)0);
+        int oret;
+
+        klog("SCAN: wiphy=%p wdev=%p wdev->wiphy=%p netdev=%p\n",
+             (void *)wiphy, (void *)wdev, (void *)wdev->wiphy,
+             (void *)wdev->netdev);
+        oret = dev_open(wdev->netdev, (struct netlink_ext_ack *)0);
 
         klog("SCAN: dev_open=%d\n", oret);
         if (oret)
@@ -248,9 +263,17 @@ int wifi_scan_realme(void)
         bss = cfg80211_get_bss(wiphy, NULL, NULL, params.ssid,
                                params.ssid_len, IEEE80211_BSS_TYPE_ESS,
                                IEEE80211_PRIVACY_ANY);
-        if (bss)
-            params.bssid = bss->bssid;
         klog("WIFI: connect bss=%p\n", (void *)bss);
+        if (!bss) {
+            /*
+             * A failed lookup is not a reason to poke the firmware with
+             * PHY_CONTEXT/MAC_CONFIG: with no BSS there is no channel to
+             * connect on, and this firmware asserts if asked anyway.
+             */
+            klog("WIFI: target " TARGET_SSID " not found, skip connect\n");
+            return -ENOENT;
+        }
+        params.bssid = bss->bssid;
         ret = cfg80211_connect(rdev, wdev->netdev, &params, NULL, NULL);
         klog("WIFI: cfg80211_connect ret=%d\n", ret);
 
@@ -262,9 +285,12 @@ int wifi_scan_realme(void)
             for (wait = 0; wait < 20000; wait++) {
                 minios_poll();
                 msleep(1);
-                if ((wait % 1000) == 0)
+                if ((wait % 1000) == 0) {
                     klog("WIFI: waiting connected=%d (%d ms)\n",
                          (int)wdev->connected, wait);
+                            }
+                if ((wait % 500) == 0)
+                    wifi_dump_txq();
                 if (wdev->connected)
                     break;
             }

@@ -178,5 +178,15 @@ void isr_dispatch(struct isr_frame *f)
     if (vector == 0x51)
         return;
 
+    {
+        extern int minios_irq_dispatch_vector(unsigned int vector);
+
+        if (vector == 0x50u || vector == 0x51u)
+            klog("IRQ: vector 0x%x count=%llu\n", vector,
+                 g_irq_counts[vector]);
+        if (vector >= 0x50u && vector < 0x60u)
+            (void)minios_irq_dispatch_vector(vector);
+    }
+
     apic_eoi();
 }

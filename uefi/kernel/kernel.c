@@ -18,7 +18,6 @@
 #include "irq_probe.h"
 #include "mem_selftest.h"
 #include "acpi.h"
-#include "iwl_drv.h"
 
 typedef unsigned char u8;
 typedef unsigned int u32;
@@ -505,6 +504,9 @@ void kernel_main(struct minios_boot_info *bi)
         minios_watchdog_enable();
         minios_watchdog_set_deadline_ms(150000);
         minios_log_flush();
+        /* MSI-X is delivered through the IDT; the WiFi stack must run with
+         * interrupts enabled.  The IRQ probe deliberately left them off. */
+        __asm__ volatile("sti" : : : "memory");
         wifi_stack_probe((const unsigned char *)(unsigned long)bi->fw_base,
                          (unsigned int)bi->fw_size);
         minios_log_flush();
@@ -516,12 +518,6 @@ void kernel_main(struct minios_boot_info *bi)
             minios_uefi_reboot(bi);
         }
     }
-#else
-    if (bi->fw_size != 0 && bi->fw_base != 0)
-        iwl_probe((const u8 *)(unsigned long)bi->fw_base,
-                  (u32)bi->fw_size);
-    else
-        klog("IWL: no WIFI9.UC firmware blob; PCI probe only\n");
 #endif
     klog("\n[ iwl probe done ]\n");
 

@@ -17,10 +17,13 @@ typedef unsigned int gfp_t;
 #endif
 
 extern void klog(const char *fmt, ...);
+extern void minios_log_flush(void);
 extern unsigned long mini_vsnprintf(char *out, unsigned long cap,
                                     const char *fmt, va_list ap);
 extern void *dma_alloc(unsigned long size, unsigned long align,
                        unsigned long long *phys);
+extern void *dma_alloc_low(unsigned long size, unsigned long align,
+                           unsigned long long *phys);
 extern void *memcpy(void *dst, const void *src, unsigned long n);
 
 /*
@@ -51,6 +54,21 @@ extern unsigned long strlen(const char *s);
 /* ---------------- data ---------------- */
 unsigned long jiffies;
 unsigned long __per_cpu_offset[64];
+/*
+ * asm/current.h's get_current() is this_cpu_read_const(const_current_task)
+ * on this build: the inline asm loads a pointer from
+ * %gs:const_current_task.  GS base is zero here, so that is a plain load of
+ * the symbol's contents.  The old weak "stub" was a function, so the load
+ * read its opcode bytes and kmap_atomic()->pagefault_disable() dereferenced
+ * a garbage task_struct.  There is no scheduler, but pagefault_disable()
+ * only needs current->pagefault_disabled; a zeroed fake task is enough.
+ */
+static unsigned char minios_fake_current[65536] __attribute__((aligned(64)));
+struct task_struct;
+struct task_struct *current_task =
+    (struct task_struct *)(void *)minios_fake_current;
+struct task_struct *const_current_task =
+    (struct task_struct *)(void *)minios_fake_current;
 unsigned char __cpu_online_mask[64] = { 1 };
 unsigned char __cpu_possible_mask[64] = { 1 };
 int __preempt_count;
@@ -104,20 +122,108 @@ static unsigned long monotonic_jiffies(void)
     return (unsigned long)((read_tsc() - tsc_base) / tsc_ticks_per_ms);
 }
 
+/*
+ * Silent-spin failsafe.
+ *
+ * The transport polls hardware registers with udelay()/msleep() while it may
+ * hold a spinlock with interrupts disabled, so neither the LAPIC watchdog nor
+ * the log-storm guard can fire.  Those delay helpers are on every such polling
+ * path, so count TSC time there: if the polled scheduler has not run for
+ * WIFI_STALL_MS, the bring-up is wedged.  Persist one diagnostic line and
+ * reset through the PCH so the test loop never needs a manual power cycle.
+ *
+ * The return address passed by the caller identifies the innermost delay user
+ * (usually iwl_poll_bits_mask); resolve it against build/KERNEL.ELF.
+ */
+#define WIFI_STALL_MS 15000UL
+
+static unsigned long long wifi_progress_ms;
+static unsigned int wifi_tick_calls;
+static int wifi_stall_armed;
+static int wifi_stall_reported;
+static const char *wifi_mark = "boot";
+
+static void wifi_stall_reset(unsigned long pc)
+{
+    unsigned long long now = monotonic_jiffies();
+
+    wifi_stall_reported = 1;
+    klog("STALL: wifi no progress for %lu ms (mark=%s pc=0x%lx)\n",
+         (unsigned long)(now - wifi_progress_ms), wifi_mark, pc);
+    minios_log_flush();
+
+    /* PCH reset: full reset (0x06) after asserting it (0x02). */
+    __asm__ volatile("outb %0, %1" :: "a"((unsigned char)0x02),
+                     "Nd"((unsigned short)0xCF9));
+    __asm__ volatile("outb %0, %1" :: "a"((unsigned char)0x06),
+                     "Nd"((unsigned short)0xCF9));
+    for (;;)
+        __asm__ volatile("cli; hlt");
+}
+
+void minios_wifi_mark(const char *what)
+{
+    wifi_mark = what;
+    wifi_progress_ms = monotonic_jiffies();
+    wifi_stall_armed = 1;
+}
+
+void minios_wifi_progress(void)
+{
+    wifi_progress_ms = monotonic_jiffies();
+    wifi_stall_armed = 1;
+}
+
+void minios_wifi_tick(unsigned long pc)
+{
+    unsigned long long now;
+
+    if (wifi_stall_reported)
+        return;
+
+    /*
+     * Linux's jiffies is updated by the timer tick.  Here the clock only
+     * advances in minios_poll(), but several upstream busy-wait loops expect
+     * jiffies to move while they spin on a register with mdelay()/udelay()
+     * (iwl_trans_sync_nmi_with_addr() is one: without this it never times
+     * out and wedges the firmware-error path).  The delay path is the local
+     * equivalent of that tick, so advance the clock here too.
+     */
+    now = monotonic_jiffies();
+    jiffies = (unsigned long)now;
+
+    if (!wifi_stall_armed) {
+        minios_wifi_progress();
+        return;
+    }
+    /* Sampling every 256 calls keeps the delay path cheap. */
+    if ((++wifi_tick_calls & 0xffu) != 0)
+        return;
+    if (now - wifi_progress_ms > WIFI_STALL_MS)
+        wifi_stall_reset(pc);
+}
+
 struct iwl_trans;
 extern struct iwl_trans *wifi_trans;
 extern int iwl_pcie_irq_handler(int irq, void *dev_id);
 
+extern void minios_irq_dispatch(void);
+extern void minios_irq_dispatch_msix(void);
+extern int minios_msix_enabled(void);
 extern int minios_device_irq_pending(void);
 
 /*
- * Single core, no interrupt controller round trip, but *event driven*: the
- * handler only runs when the device reports an unmasked interrupt cause, which
- * is what Linux's interrupt path does.  Servicing unconditionally on every
- * poll kept rewriting the interrupt masks while nothing was pending.
+ * There is no interrupt controller in this environment.  The device may
+ * signal through the legacy CSR_INT/CSR_FH_INT_STATUS registers or through
+ * the DRAM ICT table (legacy path with MSI-X disabled).  The only source of
+ * truth is the registered handler: let it read both and return IRQ_NONE when
+ * there is nothing to do.  Gating on CSR_INT here made ICT-only interrupts
+ * invisible to the driver.
  */
 static void poll_device(void)
 {
+    if (minios_msix_enabled())
+        return; /* MSI-X is dispatched from the IDT, not polled here */
     if (wifi_trans != (struct iwl_trans *)0 && minios_device_irq_pending())
         (void)iwl_pcie_irq_handler(0, (void *)wifi_trans);
 }
@@ -144,6 +250,7 @@ void minios_poll(void)
         minios_watchdog_poll();
     }
 
+    minios_wifi_progress();
     poll_device();
     jiffies = monotonic_jiffies();
     minios_wq_run();
@@ -268,8 +375,10 @@ void __const_udelay(unsigned long xloops)
     extern void delay_us(unsigned int us);
     unsigned int us = (unsigned int)((xloops + 4294UL) / 4295UL);
 
-    if (us != 0)
+    if (us != 0) {
+        minios_wifi_tick((unsigned long)__builtin_return_address(0));
         delay_us(us);
+    }
 }
 
 /* HZ is 1000 in the vendored config: one jiffy is one millisecond. */
@@ -376,7 +485,7 @@ void *__kmalloc_noprof(size_t_u size, gfp_t flags)
      * skbs/objects, and one klog line per allocation overruns both the 16 KiB
      * log buffer and the screen.  Failures are still reported below.
      */
-    h = dma_alloc(sizeof(*h) + size, 16, &pa);
+    h = dma_alloc_low(sizeof(*h) + size, 16, &pa);
     if (!h) {
         klog("KM: out of memory for %lu bytes\n", (unsigned long)size);
         return NULL;
@@ -411,6 +520,17 @@ void *kmemdup_noprof(const void *src, size_t_u size, gfp_t flags)
     void *p = __kmalloc_noprof(size, flags);
     if (p) memcpy(p, src, size);
     return p;
+}
+
+/* Linux's ksize(): report the allocation size; skb_build()/krealloc use it. */
+size_t_u ksize(const void *p)
+{
+    const struct km_hdr *h;
+
+    if (!p)
+        return 0;
+    h = (const struct km_hdr *)p - 1;
+    return h->magic == KM_MAGIC ? h->size : 0;
 }
 
 void *kmemdup_array(const void *src, size_t_u n, size_t_u size, gfp_t flags)

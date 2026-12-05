@@ -1082,6 +1082,9 @@ void ieee80211_send_auth(struct ieee80211_sub_if_data *sdata,
 	struct ieee80211_local *local = sdata->local;
 	struct sk_buff *skb;
 	struct ieee80211_mgmt *mgmt;
+
+	pr_info("MINIOS_PATH: send_auth da=%pM bssid=%pM alg=%u trans=%u status=%u extra=%zu flags=0x%x\n",
+		da, bssid, auth_alg, transaction, status, extra_len, tx_flags);
 	bool multi_link = ieee80211_vif_is_mld(&sdata->vif);
 	struct {
 		u8 id;

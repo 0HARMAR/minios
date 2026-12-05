@@ -48,3 +48,5 @@ DESIGN_E1000.md
 DESIGN_IP.md
 .idea
 DESIGN_SYNC_RUN.md
+# Local reference image and extracted initramfs (not source)
+/linux-reference/

@@ -26,6 +26,15 @@
 #include "iwl-csr.h"
 #include "iwl-io.h"
 
+/* Silent-spin failsafe implemented next to the TSC time base. */
+extern void minios_wifi_tick(unsigned long pc);
+extern void minios_set_trans_from_msix_entry(struct msix_entry *e);
+extern irqreturn_t iwl_pcie_irq_msix_handler(int irq, void *dev_id);
+extern irqreturn_t iwl_pcie_irq_rx_msix_handler(int irq, void *dev_id);
+struct iwl_trans;
+extern struct iwl_trans *wifi_trans;
+extern irqreturn_t iwl_pcie_irq_handler(int irq, void *dev_id);
+
 /*
  * Data symbols the vendored stack references.  A weak *function* stub satisfies
  * the name at link time, but every load from such a symbol then reads the
@@ -332,46 +341,41 @@ const struct pci_device_id *pci_match_id(const struct pci_device_id *i,
                                          struct pci_dev *p)
 { (void)i; (void)p; return NULL; }
 
-void *dma_alloc_attrs(struct device *dev, size_t size, dma_addr_t *h,
+/* DMA API lives in linux-port/kernel/dma. */
+extern void *dma_alloc_attrs_real(struct device *dev, size_t size,
+                                  dma_addr_t *handle, gfp_t flag,
+                                  unsigned long attrs);
+extern void dma_free_attrs_real(struct device *dev, size_t size, void *v,
+                                dma_addr_t handle, unsigned long attrs);
+extern void *dma_alloc(unsigned long size, unsigned long align,
+                       unsigned long long *phys);
+extern int dma_high_active(void);
+
+void *dma_alloc_attrs(struct device *dev, size_t size, dma_addr_t *handle,
                       gfp_t flag, unsigned long attrs)
 {
-    unsigned long long pa = 0; void *p;
-    (void)dev; (void)flag; (void)attrs;
-    p = dma_alloc((unsigned long)size, 4096, &pa);
-    if (p) memset(p, 0, size);
-    if (h) *h = (dma_addr_t)pa;
-    return p;
-}
-void dma_free_attrs(struct device *dev, size_t size, void *v, dma_addr_t h,
-                    unsigned long attrs)
-{ (void)dev; (void)size; (void)h; (void)attrs; dma_free(v, (unsigned long)size); }
-dma_addr_t dma_map_page_attrs(struct device *dev, struct page *page,
-                              size_t off, size_t size, enum dma_data_direction dir,
-                              unsigned long attrs)
-{ (void)dev; (void)size; (void)dir; (void)attrs; return (dma_addr_t)page_to_phys(page) + off; }
-void dma_unmap_page_attrs(struct device *dev, dma_addr_t a, size_t s,
-                          enum dma_data_direction d, unsigned long at)
-{ (void)dev; (void)a; (void)s; (void)d; (void)at; }
-int dma_map_sgtable(struct device *dev, struct sg_table *s,
-                    enum dma_data_direction d, unsigned long a)
-{ (void)dev; (void)s; (void)d; (void)a; return 0; }
-void dma_unmap_sg_attrs(struct device *dev, struct scatterlist *s, int n,
-                        enum dma_data_direction d, unsigned long a)
-{ (void)dev; (void)s; (void)n; (void)d; (void)a; }
-int dma_set_mask(struct device *d, u64 m) { (void)d; (void)m; return 0; }
-int dma_set_coherent_mask(struct device *d, u64 m) { (void)d; (void)m; return 0; }
+    unsigned long long pa = 0;
+    void *v;
 
-struct dma_pool *dma_pool_create_node(const char *n, struct device *d, size_t s,
-                                      size_t a, size_t b, int node)
-{ (void)n; (void)d; (void)s; (void)a; (void)b; (void)node; return (struct dma_pool *)1; }
-void dma_pool_destroy(struct dma_pool *p) { (void)p; }
-void dmam_pool_destroy(struct dma_pool *p) { (void)p; }
-void *dma_pool_alloc(struct dma_pool *p, gfp_t f, dma_addr_t *h)
-{ unsigned long long pa = 0; void *v; (void)p; (void)f; v = dma_alloc(4096, 256, &pa); if (h) *h = pa; return v; }
-void dma_pool_free(struct dma_pool *p, void *v, dma_addr_t a) { (void)p; (void)a; dma_free(v, 4096); }
-struct dma_pool *dmam_pool_create(const char *n, struct device *d, size_t s,
-                                  size_t a, size_t b)
-{ return dma_pool_create_node(n, d, s, a, b, 0); }
+    if (dma_high_active()) {
+        v = dma_alloc((unsigned long)size, 4096, &pa);
+        if (v) {
+            memset(v, 0, size);
+            if (handle)
+                *handle = (dma_addr_t)pa;
+            return v;
+        }
+    }
+    return dma_alloc_attrs_real(dev, size, handle, flag, attrs);
+}
+
+void dma_free_attrs(struct device *dev, size_t size, void *v,
+                    dma_addr_t handle, unsigned long attrs)
+{
+    if ((unsigned long long)handle >= 0x100000000ULL)
+        return;
+    dma_free_attrs_real(dev, size, v, handle, attrs);
+}
 
 struct net_device *alloc_netdev_mqs(int sz, const char *name, unsigned char n,
                                     void (*setup)(struct net_device *),
@@ -499,12 +503,6 @@ void __napi_schedule(struct napi_struct *n)
 }
 bool napi_schedule_prep(struct napi_struct *n) { (void)n; return true; }
 bool napi_complete_done(struct napi_struct *n, int w) { (void)n; (void)w; }
-void netif_carrier_on(struct net_device *d) { (void)d; }
-void netif_carrier_off(struct net_device *d) { (void)d; }
-int netif_receive_skb(struct sk_buff *s) { (void)s; return 0; }
-void netif_receive_skb_list(struct list_head *l) { (void)l; }
-int netif_rx(struct sk_buff *s) { (void)s; return 0; }
-
 void complete(struct completion *c) { (void)c; }
 void wait_for_completion(struct completion *c) { (void)c; }
 void mutex_lock(struct mutex *m) { (void)m; }
@@ -516,9 +514,21 @@ void mutex_unlock(struct mutex *m) { (void)m; }
  * the same time.  A 0 makes every check warn.
  */
 int rtnl_is_locked(void) { return 1; }
-void msleep(unsigned int m) { extern void delay_ms(unsigned int); delay_ms(m); }
+void msleep(unsigned int m)
+{
+    extern void delay_ms(unsigned int);
+
+    minios_wifi_tick((unsigned long)__builtin_return_address(0));
+    delay_ms(m);
+}
 void usleep_range_state(unsigned long a, unsigned long b, unsigned int s)
-{ extern void delay_ms(unsigned int); (void)b; (void)s; delay_ms((unsigned int)((a + 999) / 1000)); }
+{
+    extern void delay_ms(unsigned int);
+
+    (void)b; (void)s;
+    minios_wifi_tick((unsigned long)__builtin_return_address(0));
+    delay_ms((unsigned int)((a + 999) / 1000));
+}
 
 /* Handlers registered by the driver, driven from the poll loop. */
 #define MINIOS_IRQ_MAX 16
@@ -554,6 +564,19 @@ int devm_request_threaded_irq(struct device *d, unsigned int i,
     g_irq[slot].hard = h;
     g_irq[slot].thread = t;
     g_irq[slot].dev_id = c;
+
+    /*
+     * This is where the transport becomes visible to the poll loop.  The
+     * probe calls iwl_drv_start() before it returns, and that call loads the
+     * firmware and waits for ALIVE; until now wifi_trans was only assigned
+     * after iwl_pci_gen1_2_probe() returned, so minios_poll() skipped the
+     * device for the whole firmware start and ALIVE could never arrive.
+     * dev_id is the struct iwl_trans for the legacy (non-MSI-X) handler.
+     */
+    if (t == iwl_pcie_irq_handler && c != (void *)0)
+        wifi_trans = (struct iwl_trans *)c;
+    if ((t == iwl_pcie_irq_msix_handler || t == iwl_pcie_irq_rx_msix_handler) && c)
+        minios_set_trans_from_msix_entry((struct msix_entry *)c);
     return 0;
 }
 
@@ -571,15 +594,15 @@ int request_firmware(const struct firmware **fw, const char *name,
     return 0;
 }
 
-void *pcpu_alloc_noprof(size_t size, size_t align, bool reserved, gfp_t gfp)
+void __percpu *pcpu_alloc_noprof(size_t size, size_t align, bool reserved, gfp_t gfp)
 {
     void *p;
     (void)align; (void)reserved;
     p = kzalloc(size, gfp);
     klog("PCPU: s=%lu r=%lx\n", (unsigned long)size, (unsigned long)p);
-    return p;
+    return (void __percpu *)p;
 }
-void free_percpu(void *p) { kfree(p); }
+void free_percpu(void __percpu *p) { kfree((void *)p); }
 
 void *devm_kmalloc(struct device *dev, size_t size, gfp_t gfp)
 {
@@ -599,17 +622,22 @@ extern struct iwl_trans *wifi_trans;
 
 bool minios_device_irq_pending(void)
 {
-    u32 inta, mask;
+	static int trace;
+	u32 inta, mask;
 
-    if (!wifi_trans)
-        return false;
+	if (!wifi_trans)
+		return false;
 
-    inta = iwl_read32(wifi_trans, CSR_INT);
-    if (!inta)
-        return false;
+	inta = iwl_read32(wifi_trans, CSR_INT);
+	if (!inta)
+		return false;
 
-    mask = iwl_read32(wifi_trans, CSR_INT_MASK);
-    return mask == 0 || (inta & mask) != 0;
+	mask = iwl_read32(wifi_trans, CSR_INT_MASK);
+	if (trace < 200) {
+		klog("IRQ: inta=0x%x mask=0x%x\n", inta, mask);
+		trace++;
+	}
+	return mask == 0 || (inta & mask) != 0;
 }
 
 /*
@@ -730,11 +758,65 @@ extern volatile void *wifi_bar0;
  * RFH_QUEUE_CONFIG_CMD/RSS_CONFIG_CMD - the one remaining difference from
  * Linux that we know about.
  */
+extern unsigned int apic_id(void);
+static int g_msix_on;
+
+int minios_msix_enabled(void) { return g_msix_on; }
+
 int pci_enable_msix_range(struct pci_dev *p, struct msix_entry *e,
                           int minvec, int maxvec)
 {
-    (void)p; (void)e; (void)minvec; (void)maxvec;
-    return -ENOSPC;
+    unsigned int b = pb(p), d = pd(p), f = pf(p);
+    int cap, nvec, i;
+    u16 flags, table;
+    u32 tbl;
+    volatile u32 *msix;
+    unsigned int use;
+
+    cap = pci_find_cap(b, d, f, 0x11); /* PCI_CAP_ID_MSIX */
+    if (cap < 0x40)
+        return -ENOSPC;
+    pci_read_config_word(p, cap + 2, &flags);
+    pci_read_config_dword(p, cap + 4, &tbl);
+    nvec = (flags & 0x7ff) + 1;
+    if (nvec < minvec || nvec <= 0)
+        return -ENOSPC;
+    if ((tbl & 7) != 0)
+        return -ENOSPC;
+    if (!wifi_bar0)
+        return -ENOSPC;
+
+    use = (unsigned int)maxvec;
+    if (use > 2)
+        use = 2;
+    if (use < (unsigned int)minvec)
+        use = (unsigned int)minvec;
+    if (use > (unsigned int)nvec)
+        use = (unsigned int)nvec;
+    if (use < 2)
+        return -ENOSPC;
+
+    msix = (volatile u32 *)((volatile u8 *)wifi_bar0 + (tbl & ~7u));
+    for (i = 0; i < (int)nvec; i++) {
+        msix[i * 4 + 0] = 0xFEE00000u | (apic_id() << 12);
+        msix[i * 4 + 1] = 0;
+        msix[i * 4 + 2] = MINIOS_MSIX_VECTOR_BASE + i;
+        msix[i * 4 + 3] = (i < (int)use) ? 0 : 1;
+    }
+    for (i = 0; i < (int)use; i++) {
+        e[i].entry = i;
+        e[i].vector = (int)(MINIOS_MSIX_VECTOR_BASE + i);
+    }
+
+    /* Enable MSI-X, clear function mask; per-vector masks stay set. */
+    pci_read_config_word(p, cap + 2, &flags);
+    flags = (u16)((flags | 0x8000u) & ~0x4000u);
+    pci_write_config_word(p, cap + 2, flags);
+
+    klog("MSIX: cap=0x%x nvec=%d use=%u table=0x%x vector0=%u msix=1\n",
+         cap, nvec, use, tbl, e[0].vector);
+    g_msix_on = 1;
+    return (int)use;
 }
 
 void minios_irq_dispatch(void)
@@ -751,6 +833,46 @@ void minios_irq_dispatch(void)
     }
 }
 
+void minios_irq_dispatch_msix(void)
+{
+    static int dbg;
+    int i;
+
+    if (wifi_trans && dbg < 8) {
+        u32 fh = iwl_read32(wifi_trans, CSR_MSIX_FH_INT_CAUSES_AD);
+        u32 hw = iwl_read32(wifi_trans, CSR_MSIX_HW_INT_CAUSES_AD);
+        if (fh || hw) {
+            klog("MSIX_POLL: fh=0x%x hw=0x%x\n", fh, hw);
+            dbg++;
+        }
+    }
+    for (i = 0; i < MINIOS_IRQ_MAX; i++) {
+        if (!g_irq[i].used || g_irq[i].irq < MINIOS_MSIX_VECTOR_BASE)
+            continue;
+        if (g_irq[i].thread)
+            (void)g_irq[i].thread((int)g_irq[i].irq, g_irq[i].dev_id);
+    }
+}
+
+int minios_irq_dispatch_vector(unsigned int vector)
+{
+    int i;
+
+    for (i = 0; i < MINIOS_IRQ_MAX; i++) {
+        irqreturn_t ret;
+
+        if (!g_irq[i].used || g_irq[i].irq != vector)
+            continue;
+        ret = IRQ_NONE;
+        if (g_irq[i].hard)
+            ret = g_irq[i].hard((int)vector, g_irq[i].dev_id);
+        if ((ret == IRQ_WAKE_THREAD || !g_irq[i].hard) && g_irq[i].thread)
+            (void)g_irq[i].thread((int)vector, g_irq[i].dev_id);
+        return 1;
+    }
+    return 0;
+}
+
 int minios_irq_count(void)
 {
     int i, n = 0;
@@ -763,7 +885,8 @@ int minios_irq_count(void)
 void *kmem_cache_alloc_noprof(struct kmem_cache *c, gfp_t f)
 {
     (void)c;
-    return __kmalloc_noprof(64, f);
+    /* Linux's skbuff_cache objects must fit struct sk_buff / fclones. */
+    return __kmalloc_noprof(1024, f);
 }
 
 struct kmem_cache *__kmem_cache_create_args(const char *name,
@@ -787,113 +910,100 @@ int rfkill_register(struct rfkill *r) { (void)r; return 0; }
 void rfkill_unregister(struct rfkill *r) { (void)r; }
 
 
-/* Page allocator backed by one contiguous identity-mapped DMA region. */
-#define WIFI_PAGE_POOL 2048
-static struct page wifi_pages[WIFI_PAGE_POOL];
-static unsigned int wifi_page_next;
-static void *wifi_pool_va;
-static unsigned int wifi_free_stack[WIFI_PAGE_POOL];
-static unsigned int wifi_free_n;
-static unsigned long wifi_pool_pa;
-static int wifi_pages_ready;
-
+/* Linux page/vmemmap bases; identity mapping means both are zero-based. */
 unsigned long vmemmap_base;
-/*
- * Linux's __va() adds this to a physical address.  It must be a real
- * variable: the linker otherwise resolves the name to one of the weak
- * function stubs in stack_stubs.c and page_address() happily adds that
- * function's first eight opcode bytes to the address.  The kernel identity
- * maps low RAM and dma_alloc() returns the physical address as the virtual
- * one, so the correct value is 0.
- */
 unsigned long page_offset_base;
 
-/*
- * Module-parameter descriptors referenced from the __param sections of the
- * vendored objects.  Nothing in this kernel walks those tables, so zeroed
- * descriptors are enough - but they have to be *data*: a function stub
- * satisfies the name at link time and leaves the __param relocation pointing
- * at glue code instead of an object.
- */
+/* Module-parameter descriptors referenced from iwlwifi's __param sections. */
 const struct kernel_param_ops param_ops_bool = { };
 const struct kernel_param_ops param_ops_charp = { };
 const struct kernel_param_ops param_ops_int = { };
 const struct kernel_param_ops param_ops_uint = { };
 
 /*
- * Page pool with reference counting, mirroring Linux's alloc_pages()/put_page()
- * model: a page goes back to the free list only when its last reference is
- * dropped (skb fragments hold one, iwlwifi's shared RX page holds one more).
- * Without the refcount, freeing the skb page and the driver's own release
- * would hand the same page out twice.
+ * Real vmemmap over the low-4-GiB physical address space.
+ *
+ * page.c already owns a bitmap covering [0, 4G).  Linux's page helpers need a
+ * struct page for every pfn: page_to_phys()/virt_to_page() must work for
+ * arbitrary kmalloc and skb memory, not just a small private pool.  Allocate
+ * one struct-page array for the whole range from page.c itself, then let
+ * alloc_pages_noprof()/__free_pages() delegate to page_alloc_pages().
  */
+#define MINIOS_MAX_PAGES (1UL << 20)
+
+static struct page *wifi_vmemmap;
+static int wifi_pages_ready;
+
+extern unsigned long long page_alloc_pages(unsigned long count,
+                                           unsigned long align_pages);
+extern void page_free_pages(unsigned long long phys, unsigned long count);
+
+static int wifi_pages_init(void)
+{
+    unsigned long bytes = MINIOS_MAX_PAGES * sizeof(struct page);
+    unsigned long count = (bytes + 4095UL) / 4096UL;
+    unsigned long long pa;
+
+    if (wifi_pages_ready)
+        return 0;
+
+    pa = page_alloc_pages(count, 1);
+    if (!pa)
+        return -1;
+
+    wifi_vmemmap = (struct page *)(unsigned long)pa;
+    vmemmap_base = (unsigned long)wifi_vmemmap;
+    /* page_alloc_pages() already zeroed the backing pages. */
+    wifi_pages_ready = 1;
+    klog("PAGE: vmemmap at 0x%llx (%lu pages, %lu bytes)\n",
+         (unsigned long long)pa, MINIOS_MAX_PAGES, bytes);
+    return 0;
+}
+
 struct page *alloc_pages_noprof(gfp_t gfp, unsigned int order)
 {
     unsigned int n = 1u << order;
-    unsigned long long pa = 0;
-    void *v;
+    unsigned long long pa;
+    struct page *p;
+    unsigned int i;
 
     (void)gfp;
-    if (!wifi_pages_ready) {
-        unsigned int i;
-
-        v = dma_alloc(WIFI_PAGE_POOL * 4096, 4096, &pa);
-        if (!v)
-            return NULL;
-        memset(v, 0, WIFI_PAGE_POOL * 4096);
-        wifi_pool_va = v;
-        wifi_pool_pa = (unsigned long)pa;
-        vmemmap_base = (unsigned long)(wifi_pages - (pa >> PAGE_SHIFT));
-        for (i = 0; i < WIFI_PAGE_POOL; i++)
-            atomic_set(&wifi_pages[i]._refcount, 0);
-        wifi_pages_ready = 1;
-    }
-
-    if (order == 0 && wifi_free_n > 0) {
-        struct page *p = &wifi_pages[wifi_free_stack[--wifi_free_n]];
-
-        atomic_set(&p->_refcount, 1);
-        memset((unsigned char *)wifi_pool_va +
-               (unsigned long)(p - wifi_pages) * 4096, 0, 4096);
-        return p;
-    }
-
-    if (wifi_page_next + n > WIFI_PAGE_POOL)
+    if (!wifi_pages_ready && wifi_pages_init() != 0)
         return NULL;
-    {
-        struct page *p = &wifi_pages[wifi_page_next];
-        wifi_page_next += n;
-        atomic_set(&p->_refcount, 1);
-        return p;
-    }
+
+    pa = page_alloc_pages(n, n);
+    if (!pa)
+        return NULL;
+
+    p = (struct page *)(vmemmap_base +
+                        (pa >> PAGE_SHIFT) * sizeof(struct page));
+    atomic_set(&p->_refcount, 1);
+    for (i = 1; i < n; i++)
+        atomic_set(&p[i]._refcount, 0);
+    return p;
 }
 
-static void wifi_free_page_to_pool(struct page *page)
-{
-    unsigned int idx = (unsigned int)(page - wifi_pages);
-
-    if (idx >= WIFI_PAGE_POOL)
-        return;
-    if (wifi_free_n < WIFI_PAGE_POOL)
-        wifi_free_stack[wifi_free_n++] = idx;
-}
-
-/*
- * Linux semantics: __free_pages() drops one reference and only returns the
- * page to the allocator when the count reaches zero.  Freeing unconditionally
- * recycled pages that iwlwifi still shares (iwl_pcie_rx_alloc_page() takes an
- * extra reference for the shared receive page), which corrupted the device
- * start-up and made the INIT ucode load fail with -EIO.
- */
 void __free_pages(struct page *page, unsigned int order)
 {
-    if (!page || !wifi_pages_ready || order != 0)
+    unsigned int i, n;
+
+    if (!page || !wifi_pages_ready)
         return;
 
-    if (atomic_dec_and_test(&page->_refcount))
-        wifi_free_page_to_pool(page);
+    n = 1u << order;
+    if (!atomic_dec_and_test(&page->_refcount))
+        return;
+
+    for (i = 0; i < n; i++)
+        atomic_set(&page[i]._refcount, 0);
+    page_free_pages(page_to_phys(page), n);
 }
-void free_pages(unsigned long addr, unsigned int order) { (void)addr; (void)order; }
+
+void free_pages(unsigned long addr, unsigned int order)
+{
+    if (addr)
+        __free_pages(virt_to_page((void *)addr), order);
+}
 
 /*
  * PCI glue used by the outer driver probe (pcie/drv.c).  We never run that

@@ -2285,6 +2285,10 @@ irqreturn_t iwl_pcie_irq_msix_handler(int irq, void *dev_id)
 	spin_lock_bh(&trans_pcie->irq_lock);
 	inta_fh = iwl_read32(trans, CSR_MSIX_FH_INT_CAUSES_AD);
 	inta_hw = iwl_read32(trans, CSR_MSIX_HW_INT_CAUSES_AD);
+	IWL_ERR(trans, "MINIOS_MSIX_H: entry=%u raw_fh=0x%x raw_hw=0x%x fh_mask=0x%x hw_mask=0x%x alloc=%u def=%d shared=0x%x\n",
+		entry->entry, inta_fh, inta_hw, trans_pcie->fh_mask,
+		trans_pcie->hw_mask, trans_pcie->alloc_vecs,
+		trans_pcie->def_irq, trans_pcie->shared_vec_mask);
 	/*
 	 * Clear causes registers to avoid being handling the same cause.
 	 */
@@ -2313,6 +2317,10 @@ irqreturn_t iwl_pcie_irq_msix_handler(int irq, void *dev_id)
 
 	inta_fh &= trans_pcie->fh_mask;
 
+	IWL_ERR(trans, "MINIOS_MSIX_H: masked_fh=0x%x masked_hw=0x%x rxq0_poll=%px rxq0_dev=%px\n",
+		inta_fh, inta_hw,
+		trans_pcie->rxq ? trans_pcie->rxq[0].napi.poll : (void *)0,
+		trans_pcie->rxq ? trans_pcie->rxq[0].napi.dev : (void *)0);
 	if ((trans_pcie->shared_vec_mask & IWL_SHARED_IRQ_NON_RX) &&
 	    inta_fh & MSIX_FH_INT_CAUSES_Q0) {
 		local_bh_disable();

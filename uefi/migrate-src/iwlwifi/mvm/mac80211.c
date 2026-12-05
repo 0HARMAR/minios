@@ -2726,6 +2726,11 @@ void iwl_mvm_protect_assoc(struct iwl_mvm *mvm, struct ieee80211_vif *vif,
 	if (duration_override > duration)
 		duration = duration_override;
 
+	pr_info("MINIOS_PATH: iwl_mvm_protect_assoc dur=%u link=%u capa=%u\n",
+		duration, link_id,
+		fw_has_capa(&mvm->fw->ucode_capa,
+			    IWL_UCODE_TLV_CAPA_SESSION_PROT_CMD));
+
 	/* Try really hard to protect the session and hear a beacon
 	 * The new session protection command allows us to protect the
 	 * session for a much longer time since the firmware will internally
@@ -4297,8 +4302,13 @@ void iwl_mvm_mac_mgd_prepare_tx(struct ieee80211_hw *hw,
 	struct iwl_mvm_vif *mvmvif = iwl_mvm_vif_from_mac80211(vif);
 	struct iwl_mvm *mvm = IWL_MAC80211_GET_MVM(hw);
 
-	if (info->was_assoc && !mvmvif->session_prot_connection_loss)
+	pr_info("MINIOS_PATH: iwl_mvm_mac_mgd_prepare_tx was_assoc=%u dur=%u link=%d loss=%u\n",
+		info->was_assoc, info->duration, info->link_id,
+		mvmvif->session_prot_connection_loss);
+	if (info->was_assoc && !mvmvif->session_prot_connection_loss) {
+		pr_info("MINIOS_PATH: iwl_mvm_mac_mgd_prepare_tx early return\n");
 		return;
+	}
 
 	guard(mvm)(mvm);
 	iwl_mvm_protect_assoc(mvm, vif, info->duration, info->link_id);

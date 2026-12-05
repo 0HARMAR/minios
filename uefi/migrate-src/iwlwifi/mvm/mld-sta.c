@@ -55,6 +55,20 @@ static int iwl_mvm_mld_send_sta_cmd(struct iwl_mvm *mvm,
 	int ret = iwl_mvm_send_cmd_pdu(mvm,
 				       WIDE_ID(MAC_CONF_GROUP, STA_CONFIG_CMD),
 				       0, cmd_len, cmd);
+
+	/* MINIOS_MLD_STA_PROBE: temporary station/link id dump. */
+	IWL_ERR(mvm,
+		"MINIOS_MLD_STA: sta_id=%u link_id=%u type=%u peer=%02x:%02x:%02x:%02x:%02x:%02x linkaddr=%02x:%02x:%02x:%02x:%02x:%02x len=%d ret=%d\n",
+		le32_to_cpu(cmd->sta_id), le32_to_cpu(cmd->link_id),
+		le32_to_cpu(cmd->station_type),
+		cmd->peer_mld_address[0], cmd->peer_mld_address[1],
+		cmd->peer_mld_address[2], cmd->peer_mld_address[3],
+		cmd->peer_mld_address[4], cmd->peer_mld_address[5],
+		cmd->peer_link_address[0], cmd->peer_link_address[1],
+		cmd->peer_link_address[2], cmd->peer_link_address[3],
+		cmd->peer_link_address[4], cmd->peer_link_address[5],
+		cmd_len, ret);
+
 	if (ret)
 		IWL_ERR(mvm, "STA_CONFIG_CMD send failed, ret=0x%x\n", ret);
 	return ret;

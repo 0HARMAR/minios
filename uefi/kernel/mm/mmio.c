@@ -50,8 +50,8 @@ void mmio_barrier(void)
     __asm__ volatile("mfence" : : : "memory");
 }
 
-int mmio_map(unsigned long long phys, unsigned long long size,
-             volatile void **virt)
+static int mmio_map_common(unsigned long long phys, unsigned long long size,
+                           volatile void **virt, u64 leaf_flags)
 {
     u64 cr4;
     u64 cr3;
@@ -116,7 +116,7 @@ int mmio_map(unsigned long long phys, unsigned long long size,
 
     for (i = 0; i < 512; i++)
         g_mmio_pd_pool[slot][i] =
-            (region + ((u64)i << 21)) | 0x93ULL; /* P|W|PCD|PS */
+            (region + ((u64)i << 21)) | leaf_flags;
 
     pdpt[pdp_index] = (u64)(unsigned long)g_mmio_pd_pool[slot] | 0x3ULL;
 
@@ -126,6 +126,18 @@ int mmio_map(unsigned long long phys, unsigned long long size,
 
     *virt = (volatile void *)(unsigned long)phys;
     return 0;
+}
+
+int mmio_map(unsigned long long phys, unsigned long long size,
+             volatile void **virt)
+{
+    return mmio_map_common(phys, size, virt, 0x93ULL); /* P|W|PCD|PS */
+}
+
+int mmio_map_wb(unsigned long long phys, unsigned long long size,
+                volatile void **virt)
+{
+    return mmio_map_common(phys, size, virt, 0x83ULL); /* P|W|PS, cacheable */
 }
 
 unsigned int mmio_read32(volatile void *base, unsigned int offset)

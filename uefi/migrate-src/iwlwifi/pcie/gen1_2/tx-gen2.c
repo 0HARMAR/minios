@@ -15,6 +15,9 @@
 #include "fw/api/datapath.h"
 #include "iwl-scd.h"
 
+extern void *minios_high_dma_alloc(unsigned long size, unsigned long align,
+                                    unsigned long long *phys);
+
 static struct page *get_workaround_page(struct iwl_trans *trans,
 					struct sk_buff *skb)
 {
@@ -392,6 +395,7 @@ iwl_tfh_tfd *iwl_txq_gen2_build_tx(struct iwl_trans *trans,
 {
 	int idx = iwl_txq_get_cmd_index(txq, txq->write_ptr);
 	struct iwl_tfh_tfd *tfd = iwl_txq_get_tfd(trans, txq, idx);
+	struct ieee80211_hdr *hdr = (struct ieee80211_hdr *)skb->data;
 	dma_addr_t tb_phys;
 	int len, tb1_len, tb2_len;
 	void *tb1_addr;
@@ -422,6 +426,37 @@ iwl_tfh_tfd *iwl_txq_gen2_build_tx(struct iwl_trans *trans,
 		tb1_len = ALIGN(len, 4);
 	else
 		tb1_len = len;
+
+	/* MINIOS_AUTH_TB_PROBE: bounce AUTH TB0/TB1/TB2 into high DMA. */
+	if (ieee80211_is_auth(hdr->frame_control)) {
+		int auth_tb2_len = skb_headlen(skb) - hdr_len;
+		unsigned long auth_total = IWL_FIRST_TB_SIZE + tb1_len +
+					   (auth_tb2_len > 0 ? auth_tb2_len : 0);
+		unsigned long long auth_phys = 0;
+		u8 *auth_buf = minios_high_dma_alloc(auth_total, 64, &auth_phys);
+
+		if (auth_buf) {
+			pr_info("MINIOS_AUTH_TB: phys=0x%llx tb1=%d tb2=%d\n",
+				(unsigned long long)auth_phys, tb1_len,
+				auth_tb2_len);
+			memcpy(auth_buf, &dev_cmd->hdr, IWL_FIRST_TB_SIZE);
+			memcpy(auth_buf + IWL_FIRST_TB_SIZE,
+			       ((u8 *)&dev_cmd->hdr) + IWL_FIRST_TB_SIZE, tb1_len);
+			if (auth_tb2_len > 0)
+				memcpy(auth_buf + IWL_FIRST_TB_SIZE + tb1_len,
+				       skb->data + hdr_len, auth_tb2_len);
+			tfd->num_tbs = 0;
+			iwl_txq_gen2_set_tb(trans, tfd, auth_phys,
+					    IWL_FIRST_TB_SIZE);
+			iwl_txq_gen2_set_tb(trans, tfd,
+					    auth_phys + IWL_FIRST_TB_SIZE, tb1_len);
+			if (auth_tb2_len > 0)
+				iwl_txq_gen2_set_tb(trans, tfd,
+						    auth_phys + IWL_FIRST_TB_SIZE + tb1_len,
+						    auth_tb2_len);
+			return tfd;
+		}
+	}
 
 	/* map the data for TB1 */
 	tb1_addr = ((u8 *)&dev_cmd->hdr) + IWL_FIRST_TB_SIZE;
@@ -476,7 +511,35 @@ out_err:
 	return NULL;
 }
 
-static
+/* MINIOS_AUTH_TFD_DUMP: temporary raw TFD dump. */
+static void minios_dump_auth_tfd(struct iwl_tfh_tfd *tfd)
+{
+	u8 *p = (u8 *)tfd;
+	u16 n = le16_to_cpu(tfd->num_tbs) & 0x1f;
+	int i;
+
+	pr_info("MINIOS_AUTH_TFD: num_tbs=%u\n", n);
+	for (i = 0; i < n && i < 4; i++) {
+		struct iwl_tfh_tb *tb = &tfd->tbs[i];
+		u8 *d = (u8 *)(unsigned long)le64_to_cpu(tb->addr);
+		int len = le16_to_cpu(tb->tb_len);
+		int j;
+
+		pr_info("MINIOS_AUTH_TFD_TB%u: addr=0x%llx len=%u\n", i,
+			(unsigned long long)le64_to_cpu(tb->addr), len);
+		for (j = 0; j < len && j < 64; j += 16)
+			pr_info("MINIOS_AUTH_TB_DATA%u: %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x\n",
+				i, d[j+0], d[j+1], d[j+2], d[j+3],
+				d[j+4], d[j+5], d[j+6], d[j+7],
+				d[j+8], d[j+9], d[j+10], d[j+11],
+				d[j+12], d[j+13], d[j+14], d[j+15]);
+	}
+	for (i = 0; i < 64; i += 16)
+		pr_info("MINIOS_AUTH_TFD_RAW: %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x\n",
+			p[i+0], p[i+1], p[i+2], p[i+3], p[i+4], p[i+5], p[i+6], p[i+7],
+			p[i+8], p[i+9], p[i+10], p[i+11], p[i+12], p[i+13], p[i+14], p[i+15]);
+}
+
 struct iwl_tfh_tfd *iwl_txq_gen2_build_tfd(struct iwl_trans *trans,
 					   struct iwl_txq *txq,
 					   struct iwl_device_tx_cmd *dev_cmd,
@@ -714,6 +777,19 @@ static void iwl_txq_inc_wr_ptr(struct iwl_trans *trans, struct iwl_txq *txq)
 	iwl_write32(trans, HBUS_TARG_WRPTR, txq->write_ptr | (txq->id << 16));
 }
 
+/* MINIOS_AUTH_BC_DUMP: temporary BC-table dump. */
+static void minios_dump_auth_bc(struct iwl_txq *txq, int idx)
+{
+	struct iwl_bc_tbl_entry *bc = txq->bc_tbl.addr;
+	int i;
+
+	pr_info("MINIOS_AUTH_BC: dma=0x%llx virt=%px idx=%d\n",
+		(unsigned long long)txq->bc_tbl.dma, bc, idx);
+	for (i = 0; i < 4; i++)
+		pr_info("MINIOS_AUTH_BC_ENTRY%u: tfd_offset=0x%x\n", i,
+			le16_to_cpu(bc[i].tfd_offset));
+}
+
 int iwl_txq_gen2_tx(struct iwl_trans *trans, struct sk_buff *skb,
 		    struct iwl_device_tx_cmd *dev_cmd, int txq_id)
 {
@@ -777,6 +853,9 @@ int iwl_txq_gen2_tx(struct iwl_trans *trans, struct sk_buff *skb,
 		return -1;
 	}
 
+	if (ieee80211_is_auth(((struct ieee80211_hdr *)skb->data)->frame_control))
+		minios_dump_auth_tfd(tfd);
+
 	if (trans->mac_cfg->device_family >= IWL_DEVICE_FAMILY_AX210) {
 		struct iwl_tx_cmd *tx_cmd =
 			(void *)dev_cmd->payload;
@@ -792,6 +871,8 @@ int iwl_txq_gen2_tx(struct iwl_trans *trans, struct sk_buff *skb,
 	/* Set up entry for this TFD in Tx byte-count array */
 	iwl_pcie_gen2_update_byte_tbl(trans, txq, cmd_len,
 				      iwl_txq_gen2_get_num_tbs(tfd));
+	if (ieee80211_is_auth(((struct ieee80211_hdr *)skb->data)->frame_control))
+		minios_dump_auth_bc(txq, idx);
 
 	/* start timer if queue currently empty */
 	if (txq->read_ptr == txq->write_ptr && txq->wd_timeout)
@@ -1082,6 +1163,18 @@ int iwl_txq_dyn_alloc(struct iwl_trans *trans, u32 flags, u32 sta_mask,
 		cmd.new.u.add.flags = cpu_to_le32(flags);
 		cmd.new.u.add.sta_mask = cpu_to_le32(sta_mask);
 		cmd.new.u.add.tid = tid;
+
+		/* MINIOS_SCD_PROBE: temporary request dump. */
+		IWL_ERR(trans,
+			"MINIOS_SCD: op=%u sta_mask=0x%x tid=%u flags=0x%x cb=%u size=%d bc=0x%llx tfd=0x%llx\n",
+			le32_to_cpu(cmd.new.operation),
+			le32_to_cpu(cmd.new.u.add.sta_mask),
+			cmd.new.u.add.tid,
+			le32_to_cpu(cmd.new.u.add.flags),
+			le32_to_cpu(cmd.new.u.add.cb_size),
+			size,
+			(unsigned long long)le64_to_cpu(cmd.new.u.add.bc_dram_addr),
+			(unsigned long long)le64_to_cpu(cmd.new.u.add.tfdq_dram_addr));
 
 		hcmd.id = WIDE_ID(DATA_PATH_GROUP, SCD_QUEUE_CONFIG_CMD);
 		hcmd.len[0] = sizeof(cmd.new);

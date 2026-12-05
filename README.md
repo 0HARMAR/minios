@@ -32,3 +32,12 @@ yet.
 
 See the scripts in `long-mode/` and `protected-mode/`; they still produce the
 1.44 MB floppy images used by the first commit.
+
+
+## Wireless source extraction
+
+Current branch: `cut-linux-wireless`.
+
+The working Linux wireless source subset is under `linux-wireless/`. The
+reference image and boot artifacts are kept locally under `linux-reference/`
+and are not committed. See `PROJECT_STRUCTURE.md`.

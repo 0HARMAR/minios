@@ -12,7 +12,15 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD="$HERE/build"
-STACK="${STACK:-0}"
+# The legacy STACK=0 hand-written driver was removed; only the ported stack is built.
+STACK=1
+# Full Linux v6.17 source tree used as the header fallback for the ported
+# net/core files.  migrate-src/ stays the primary (configured) include tree.
+LINUX_INC="${LINUX_INC:-}"
+# Phase-1 control variables: keep the Linux skb port and/or the gen2 doorbell
+# MAC-access interposer switchable so each test changes one variable.
+USE_LINUX_SKB="${USE_LINUX_SKB:-1}"
+NO_DOORBELL_MAC_ACCESS="${NO_DOORBELL_MAC_ACCESS:-0}"
 
 CC="${CC:-gcc}"
 LD="${LD:-ld}"
@@ -48,14 +56,10 @@ INCLUDES=(
     -I"$HERE/kernel/arch" -I"$HERE/kernel/bus"
     -I"$HERE/kernel/lib" -I"$HERE/kernel/mm" -I"$HERE/kernel/acpi"
     -I"$HERE/kernel/selftest"
-    -I"$HERE/kernel/drivers/iwl" -I"$HERE/kernel/drivers/iwl/include"
-    -I"$HERE/kernel/drivers/iwl/fw_api"
+    -I"$HERE/kernel/drivers/wifi"
 )
 
-if [ "$STACK" = "1" ]; then
-    CFLAGS+=(-DIWL_STACK)
-    INCLUDES+=(-I"$HERE/kernel/drivers/wifi")
-fi
+CFLAGS+=(-DIWL_STACK)
 
 mkdir -p "$BUILD"
 
@@ -113,24 +117,148 @@ if [ "$STACK" = "1" ]; then
     # kernel/drivers/wifi is ours: rebuild it on every build, otherwise a
     # source change silently links against a stale object.
     mkdir -p "$BUILD/stack"
-    for src in stack_fw stack_platform stack_platform_linux stack_probe \
-               stack_rhashtable stack_scan stack_skb stack_stubs stack_wq; do
+    GLUE_SRCS=(stack_fw stack_platform stack_platform_linux stack_probe
+               stack_rhashtable stack_scan stack_nl80211_scan stack_stubs
+               stack_wq stack_linux_port)
+    GLUE_EXTRA=()
+    if [ "$NO_DOORBELL_MAC_ACCESS" = "1" ]; then
+        GLUE_EXTRA+=(-DWIFI_DISABLE_DOORBELL_MAC_ACCESS)
+    fi
+    # The old hand-written DMA/skb objects must not survive in build/stack.
+    rm -f "$BUILD/stack/stack_dma.o"
+    if [ "$USE_LINUX_SKB" = "1" ]; then
+        # Linux net/core/skbuff.c replaces the hand-written stack_skb.c; drop
+        # the stale object so the wildcard link cannot define its symbols too.
+        rm -f "$BUILD/stack/stack_skb.o"
+    else
+        rm -f "$BUILD/stack/linux_skbuff.o"
+        GLUE_SRCS+=(stack_skb)
+    fi
+    for src in "${GLUE_SRCS[@]}"; do
         bash "$HERE/tools/cc_stack_obj.sh" \
             "$HERE/kernel/drivers/wifi/$src.c" "$BUILD/stack/$src.o" wifi \
             -I"$HERE/kernel/drivers/wifi" \
             -I"$HERE/migrate-src/net/wireless" \
-            -I"$HERE/migrate-src/net/mac80211"
+            -I"$HERE/migrate-src/net/mac80211" \
+            "${GLUE_EXTRA[@]}"
     done
-else
-    compile_kernel "$HERE/kernel/drivers/iwl/iwl_cfg.c" "$BUILD/iwl_cfg.o"
-    compile_kernel "$HERE/kernel/drivers/iwl/iwl_fw.c" "$BUILD/iwl_fw.o"
-    compile_kernel "$HERE/kernel/drivers/iwl/iwl_ctxt.c" "$BUILD/iwl_ctxt.o"
-    compile_kernel "$HERE/kernel/drivers/iwl/iwl_rx.c" "$BUILD/iwl_rx.o"
-    compile_kernel "$HERE/kernel/drivers/iwl/iwl_tx.c" "$BUILD/iwl_tx.o"
-    compile_kernel "$HERE/kernel/drivers/iwl/iwl_pci.c" "$BUILD/iwl_pci.o"
-    compile_kernel "$HERE/kernel/drivers/iwl/iwl_cmd.c" "$BUILD/iwl_cmd.o"
-    compile_kernel "$HERE/kernel/drivers/iwl/iwl_scan.c" "$BUILD/iwl_scan.o"
-    compile_kernel "$HERE/kernel/drivers/iwl/iwl_probe.c" "$BUILD/iwl_probe.o"
+
+    # Phase 1 port: use Linux's own net/core/skbuff.c instead of the hand
+    # written stack_skb.c.  The source file is kept verbatim; only the header
+    # fallback differs.  Unused functions stay in the object and their kernel
+    # dependencies are satisfied by the weak stubs (or ported later).
+    # Whole-file kernel/dma port: mapping.c + direct.c, unmodified.  The
+    # post-include selects the upstream-valid no-SWIOTLB/no-IOMMU config.
+    DMA_PORT_CFLAGS=(
+        -I"$HERE/linux-port/include"
+        -I"$LINUX_INC/include"
+        -I"$LINUX_INC/arch/x86/include"
+        -I"$LINUX_INC/include/uapi"
+        -I"$LINUX_INC/arch/x86/include/uapi"
+    )
+    for f in mapping direct; do
+        POST_INCLUDE="$HERE/linux-port/include/minios_dma_config.h" \
+        bash "$HERE/tools/cc_stack_obj.sh" \
+            "$HERE/linux-port/kernel/dma/$f.c" \
+            "$BUILD/stack/linux_dma_$f.o" dma \
+            "${DMA_PORT_CFLAGS[@]}"
+    done
+    POST_INCLUDE="$HERE/linux-port/include/minios_dma_config.h" \
+    bash "$HERE/tools/cc_stack_obj.sh" \
+        "$HERE/linux-port/mm/dmapool.c" \
+        "$BUILD/stack/linux_dmapool.o" dma \
+        "${DMA_PORT_CFLAGS[@]}"
+    # Interpose coherent DMA so the dynamic TXQ can use the high window.
+    o="$BUILD/stack/linux_dma_mapping.o"
+    if [ -f "$o" ] && grep -qE ' T dma_alloc_attrs$' <<<"$(nm "$o")"; then
+        "$OBJCOPY" --redefine-sym dma_alloc_attrs=dma_alloc_attrs_real "$o"
+    fi
+    if [ -f "$o" ] && grep -qE ' T dma_free_attrs$' <<<"$(nm "$o")"; then
+        "$OBJCOPY" --redefine-sym dma_free_attrs=dma_free_attrs_real "$o"
+    fi
+
+    if [ "$USE_LINUX_SKB" = "1" ]; then
+        if [ -z "$LINUX_INC" ]; then
+            echo "error: set LINUX_INC to a Linux v6.17 source tree (headers)" >&2
+            exit 1
+        fi
+        LINUX_PORT_INCLUDES=(
+            -I"$HERE/linux-port/include"
+            -I"$LINUX_INC/include"
+            -I"$LINUX_INC/arch/x86/include"
+            -I"$LINUX_INC/include/uapi"
+            -I"$LINUX_INC/arch/x86/include/uapi"
+        )
+        bash "$HERE/tools/cc_stack_obj.sh" \
+            "$HERE/linux-port/net/core/skbuff.c" \
+            "$BUILD/stack/linux_skbuff.o" skbuff \
+            "${LINUX_PORT_INCLUDES[@]}"
+    fi
+
+    # Symbol-level shims for the upstream objects.  The sources stay byte-for-
+    # byte upstream; only the symbol tables change so the glue can provide the
+    # entry points and behaviour the UEFI port needs.  Each step is idempotent
+    # because build/stack survives across builds.
+    prepare_stack_objects() {
+        local o sym syms
+        for sym in cfg80211_init ieee80211_init iwl_drv_init iwl_mvm_init; do
+            for o in "$BUILD"/stack/*.o; do
+                syms="$(nm "$o" 2>/dev/null || true)"
+                if grep -qE " [tT] ${sym}$" <<<"$syms"; then
+                    "$OBJCOPY" --globalize-symbol="$sym" "$o"
+                fi
+            done
+        done
+        o="$BUILD/stack/iwl__home_harmar_wifi-a1_iwlwifi_pcie_drv.c.o"
+        if [ -f "$o" ] &&
+           grep -qE ' T iwl_pci_find_dev_info$' <<<"$(nm "$o")"; then
+            "$OBJCOPY" --weaken-symbol=iwl_pci_find_dev_info "$o"
+        fi
+        o="$BUILD/stack/mvm_nvm.o"
+        if [ -f "$o" ] &&
+           grep -qE ' T iwl_mvm_update_mcc$' <<<"$(nm "$o")"; then
+            "$OBJCOPY" --redefine-sym \
+                iwl_mvm_update_mcc=iwl_mvm_update_mcc_real "$o"
+        fi
+        o="$BUILD/stack/mvm_time-event.o"
+        if [ -f "$o" ] &&
+           grep -qE ' T iwl_mvm_schedule_session_protection$' <<<"$(nm "$o")"; then
+            "$OBJCOPY" --redefine-sym \
+                iwl_mvm_schedule_session_protection=iwl_mvm_schedule_session_protection_real \
+                "$o"
+        fi
+        o="$BUILD/stack/mvm_scan.o"
+        if [ -f "$o" ] &&
+           grep -qE ' T iwl_mvm_rx_umac_scan_complete_notif$' <<<"$(nm "$o")"; then
+            "$OBJCOPY" --redefine-sym \
+                iwl_mvm_rx_umac_scan_complete_notif=iwl_mvm_rx_umac_scan_complete_notif_real \
+                "$o"
+        fi
+        o="$BUILD/stack/iwl__home_harmar_wifi-a1_iwlwifi_pcie_gen1_2_tx-gen2.c.o"
+        if [ -f "$o" ] &&
+           grep -qE ' T iwl_txq_gen2_tx$' <<<"$(nm "$o")"; then
+            "$OBJCOPY" --redefine-sym \
+                iwl_txq_gen2_tx=iwl_txq_gen2_tx_real "$o"
+        fi
+        o="$BUILD/stack/iwl__home_harmar_wifi-a1_iwlwifi_iwl-io.c.o"
+        if [ -f "$o" ] &&
+           grep -qE ' T iwl_write32$' <<<"$(nm "$o")"; then
+            "$OBJCOPY" --redefine-sym \
+                iwl_write32=iwl_write32_real "$o"
+        fi
+        o="$BUILD/stack/iwl__home_harmar_wifi-a1_iwlwifi_iwl-trans.c.o"
+        if [ -f "$o" ] &&
+           grep -qE ' T iwl_trans_send_cmd$' <<<"$(nm "$o")"; then
+            "$OBJCOPY" --redefine-sym \
+                iwl_trans_send_cmd=iwl_trans_send_cmd_real "$o"
+        fi
+        if [ -f "$o" ] &&
+           grep -qE ' T iwl_trans_txq_alloc$' <<<"$(nm "$o")"; then
+            "$OBJCOPY" --redefine-sym \
+                iwl_trans_txq_alloc=iwl_trans_txq_alloc_real "$o"
+        fi
+    }
+    prepare_stack_objects
 fi
 
 echo "[6/7] linking KERNEL.ELF"
@@ -145,7 +273,7 @@ echo "[6/7] linking KERNEL.ELF"
     "$BUILD/irq_probe.o" \
     "$BUILD/page.o" "$BUILD/dma.o" "$BUILD/mem_selftest.o" \
     "$BUILD/acpi.o" \
-    $(if [ "$STACK" = "1" ]; then echo "$BUILD/wifi_entry.o $BUILD"/stack/*.o; else echo "$BUILD/iwl_cfg.o $BUILD/iwl_fw.o $BUILD/iwl_ctxt.o $BUILD/iwl_rx.o $BUILD/iwl_tx.o $BUILD/iwl_pci.o $BUILD/iwl_cmd.o $BUILD/iwl_scan.o $BUILD/iwl_probe.o"; fi) \
+    "$BUILD/wifi_entry.o" "$BUILD"/stack/*.o \
     "$BUILD/format.o" "$BUILD/string.o" "$BUILD/serial.o"
 
 echo "[7/7] creating KERNEL.BIN"

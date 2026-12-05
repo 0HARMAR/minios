@@ -22,6 +22,8 @@
 #include "reg.h"
 #include "rdev-ops.h"
 
+static const u8 minios_zero_bssid[ETH_ALEN];
+
 /*
  * Software SME in cfg80211, using auth/assoc/deauth calls to the
  * driver. This is for implementing nl80211's connect/disconnect
@@ -158,6 +160,11 @@ static int cfg80211_conn_do_work(struct wireless_dev *wdev,
 		return 0;
 
 	params = &wdev->conn->params;
+
+	pr_info("MINIOS_PATH: conn_do_work state=%d auth=%u bssid=%pM ssid_len=%zu\n",
+		wdev->conn->state, params->auth_type,
+		params->bssid ? params->bssid : minios_zero_bssid,
+		params->ssid_len);
 
 	switch (wdev->conn->state) {
 	case CFG80211_CONN_SCANNING:
@@ -304,6 +311,10 @@ static struct cfg80211_bss *cfg80211_get_conn_bss(struct wireless_dev *wdev)
 			       wdev->conn->params.ssid_len,
 			       wdev->conn_bss_type,
 			       IEEE80211_PRIVACY(wdev->conn->params.privacy));
+
+	pr_info("MINIOS_PATH: sme_bss found=%d bssid=%pM chan=%u\n",
+		!!bss, bss ? bss->bssid : minios_zero_bssid,
+		bss && bss->channel ? bss->channel->center_freq : 0);
 	if (!bss)
 		return NULL;
 
@@ -556,6 +567,12 @@ static int cfg80211_sme_connect(struct wireless_dev *wdev,
 	struct cfg80211_registered_device *rdev = wiphy_to_rdev(wdev->wiphy);
 	struct cfg80211_bss *bss;
 	int err;
+
+	pr_info("MINIOS_PATH: sme_connect ssid_len=%zu bssid=%pM auth=%u privacy=%d mfp=%u bg=%d flags=0x%x\n",
+		connect->ssid_len,
+		connect->bssid ? connect->bssid : minios_zero_bssid,
+		connect->auth_type, connect->privacy, connect->mfp,
+		connect->bg_scan_period, connect->flags);
 
 	if (!rdev->ops->auth || !rdev->ops->assoc)
 		return -EOPNOTSUPP;
@@ -1441,6 +1458,16 @@ int cfg80211_connect(struct cfg80211_registered_device *rdev,
 {
 	struct wireless_dev *wdev = dev->ieee80211_ptr;
 	int err;
+
+	pr_info("MINIOS_PATH: cfg80211_connect ssid_len=%zu ssid=%*phN bssid=%pM auth=%u privacy=%d mfp=%u bg=%d flags=0x%x ie_len=%zu key_len=%u ciphers=%u/%u/%u\n",
+		connect->ssid_len, (int)connect->ssid_len, connect->ssid,
+		connect->bssid ? connect->bssid : minios_zero_bssid,
+		connect->auth_type, connect->privacy, connect->mfp,
+		connect->bg_scan_period, connect->flags,
+		connect->ie_len, connect->key_len,
+		connect->crypto.cipher_group,
+		connect->crypto.n_ciphers_pairwise,
+		connect->crypto.n_akm_suites);
 
 	lockdep_assert_wiphy(wdev->wiphy);
 

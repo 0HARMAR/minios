@@ -39,6 +39,10 @@ void mem_selftest(const struct minios_boot_info *bi)
         klog("MEM: page_init failed (no memory map)\n");
         return;
     }
+    if (dma_high_init(bi) == 0)
+        klog("MEM: high DMA window ready\n");
+    else
+        klog("MEM: high DMA window unavailable\n");
 
     free_before = page_free_count();
     klog("MEM: free pages=%llu (%llu MiB, below 4 GiB)\n",
